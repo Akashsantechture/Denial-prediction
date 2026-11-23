@@ -112,7 +112,6 @@
 
         document.getElementById(`tab-${target}`)?.classList.add('active');
         if (_lastResult && _lastPayload) {
-          if (target === 'icd')          renderICDTab();
           if (target === 'interactions') renderInteractionsTab();
           if (target === 'shap')         _renderSHAPForActivity(_selectedActIdx);
         }
@@ -147,7 +146,7 @@
     if (totalEl) totalEl.textContent = data.total_claims.toLocaleString();
     if (totalSub) {
       totalSub.textContent = data.today_claims > 0
-        ? `▲${data.today_claims} today`
+        ? `▲${data.today_claims} as of today`
         : 'None today';
       totalSub.className = 'live-kpi-sub' + (data.today_claims > 0 ? ' up' : '');
     }
@@ -219,6 +218,8 @@
     set('lm-pr',   fmt(m.pr_auc));
     set('lm-acc',  fmt(m.accuracy));
     set('lm-prec', fmt(m.precision));
+    set('lm-trained',   '1/11/2026');
+    set('lm-retrain',   'On next 3 months');
   }
 
   // Health check
@@ -454,8 +455,8 @@
       : `${currencyCode} ${atRiskTotal.toLocaleString(currencyLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     _setKPI('kpi-claim-score', atRiskDisplay, atRiskLevel, atRiskLabel);
-    _setKPI('kpi-highest-act',  `${(cs.highest_activity_risk * 100).toFixed(1)}%`, 'neutral', 'Highest Activity');
-    _setKPI('kpi-avg-act',      `${(cs.average_activity_risk  * 100).toFixed(1)}%`, 'neutral', 'Average Activity');
+    _setKPI('kpi-highest-act',  `${(cs.highest_activity_risk * 100).toFixed(1)}%`, 'neutral', 'Highest Denial Activity score');
+    _setKPI('kpi-avg-act',      `${(cs.average_activity_risk  * 100).toFixed(1)}%`, 'neutral', 'Average Denial Activity score');
     _setKPI('kpi-act-count',    String(cs.activity_count), 'neutral', 'Activities Submitted');
 
     Charts.gauge('gauge-chart', pct);
@@ -467,6 +468,7 @@
       minimumFractionDigits: 2, maximumFractionDigits: 2,
     });
     _setTableRows('patient-table', [
+      ['Claim ID',       result.claim_id || payload.claim_id || '—'],
       ['Age / Gender',   `${payload.patient_age} yrs / ${_titleCase(payload.gender)}`],
       ['Primary ICD',    payload.primary_diagnosis_code],
       ['ICD Category',   API.deriveIcdCategory(payload.primary_diagnosis_code)],
@@ -541,9 +543,10 @@
       const drivers = pred.reason_drivers ?? [];
       const pills   = drivers.slice(0, 3).map(d => {
         const cls   = d.impact === 'increase_reason_probability' ? 'pos' : 'neg';
-        const label = SHAP.DISPLAY_NAMES?.[d.feature] || d.feature.replace(/_/g, ' ');
+        const label = SHAP.DISPLAY_NAMES?.[d.feature]
+          || d.feature.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
         return `<span class="shap-pill ${cls}" title="SHAP ${d.shap_value >= 0 ? '+' : ''}${d.shap_value.toFixed(3)}">${label}</span>`;
-      }).join(' ');
+      }).join(', ');
 
       return `
         <tr class="${denied ? 'row-denied' : ''}">
@@ -805,28 +808,9 @@
   }
 
   // ------------------------------------------------------------------ //
-  // ICD & Interactions tabs
   // ------------------------------------------------------------------ //
-  function renderICDTab() {
-    if (!_lastPayload) return;
-    const activeGroup = ICD.groupFromCode(_lastPayload.primary_diagnosis_code);
-    const captEl      = document.getElementById('icd-active-caption');
-    if (captEl) captEl.textContent =
-      `ICD ${_lastPayload.primary_diagnosis_code} → ${activeGroup}. Matching rows highlighted.`;
-    const filterSel = document.getElementById('icd-filter-group');
-    if (filterSel && filterSel.value === 'All') {
-      for (const opt of filterSel.options) {
-        if (opt.value === activeGroup) { opt.selected = true; break; }
-      }
-    }
-    ICD.renderTable(
-      activeGroup,
-      document.getElementById('icd-sort')?.value ?? 'meanShap',
-      filterSel?.value ?? 'All'
-    );
-    ICD.renderHeatmap(filterSel?.value ?? 'All');
-  }
-
+  // Interactions tab
+  // ------------------------------------------------------------------ //
   function renderInteractionsTab() {
     if (!_lastPayload) return;
     const activeIcd = ICD.groupFromCode(_lastPayload.primary_diagnosis_code);
@@ -962,11 +946,6 @@
 
       Chat.init(rawPayload, result, contributions);
 
-      ICD.renderTable(
-        ICD.groupFromCode(rawPayload.primary_diagnosis_code), 'meanShap',
-        ICD.groupFromCode(rawPayload.primary_diagnosis_code)
-      );
-      ICD.renderHeatmap(ICD.groupFromCode(rawPayload.primary_diagnosis_code));
       const firstCpt = lineItemsArray?.[0]?.activity_code ?? lineItemsArray?.[0]?.service_code ?? '';
       Interactions.renderPairsTable(
         ICD.groupFromCode(rawPayload.primary_diagnosis_code),
@@ -1080,33 +1059,6 @@
   }
 
   // ------------------------------------------------------------------ //
-  // ICD controls
-  // ------------------------------------------------------------------ //
-  function initICDControls() {
-    ICD.populateGroupFilter('icd-filter-group');
-    document.getElementById('icd-filter-group')?.addEventListener('change', () => {
-      const ag  = _lastPayload ? ICD.groupFromCode(_lastPayload.primary_diagnosis_code) : null;
-      const fg  = document.getElementById('icd-filter-group')?.value ?? 'All';
-      const sk  = document.getElementById('icd-sort')?.value ?? 'meanShap';
-      ICD.renderTable(ag, sk, fg);
-      ICD.renderHeatmap(fg);
-    });
-    document.getElementById('icd-sort')?.addEventListener('change', () => {
-      const ag = _lastPayload ? ICD.groupFromCode(_lastPayload.primary_diagnosis_code) : null;
-      ICD.renderTable(
-        ag,
-        document.getElementById('icd-sort')?.value ?? 'meanShap',
-        document.getElementById('icd-filter-group')?.value ?? 'All'
-      );
-    });
-    ICD.renderTable(null, 'meanShap', 'All');
-    ICD.renderHeatmap('All');
-    Interactions.renderPairsTable(null, null);
-    Interactions.renderSHAPHeatmap();
-    Interactions.renderDenialHeatmap();
-  }
-
-  // ------------------------------------------------------------------ //
   // Expander toggles
   // ------------------------------------------------------------------ //
   function initExpanders() {
@@ -1155,8 +1107,11 @@
     setInterval(loadLiveKPIs, 60_000);
     initActivityManager();
     initChat();
-    initICDControls();
     initInteractionsControls();
+    // Initial render of Interactions tab default state
+    Interactions.renderPairsTable(null, null);
+    Interactions.renderSHAPHeatmap();
+    Interactions.renderDenialHeatmap();
     initExpanders();
     document.getElementById('claim-form')?.addEventListener('submit', handleSubmit);
   });

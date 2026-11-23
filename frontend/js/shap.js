@@ -107,6 +107,22 @@ const SHAP = (() => {
 
     // CPT category
     cpt_category:           'CPT Category',
+
+    // UAE new features
+    payer_name:             'Payer Name',
+    payer_id:               'Payer ID',
+    receiver_id:            'Receiver ID',
+    network:                'Network',
+
+    // KSA features
+    service_code:           'Service Code',
+    quantity:               'Quantity',
+    primary_diagnosis:      'Primary Diagnosis',
+    department:             'Department',
+    claim_type:             'Claim Type',
+    claim_subtype:          'Claim Sub-type',
+    policy_name:            'Policy Name',
+    facility:               'Facility',
   };
 
   function _displayName(feature) {

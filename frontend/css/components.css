@@ -845,3 +845,12 @@
 #kpi-claim-score .kpi-value {
   color: var(--color-text-primary) !important;
 }
+
+/* Bold dark captions globally */
+.chart-caption {
+  font-weight: 600 !important;
+  color: var(--color-text-secondary) !important;
+}
+[data-theme="light"] .chart-caption {
+  color: #2D3748 !important;
+}

@@ -240,16 +240,16 @@ const Interactions = (() => {
       <div class="live-section-row">
         <div class="live-heatmap-wrap">
           <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
-            Pairwise SHAP Combination Matrix
+            Factor Pair Risk Matrix
             <span class="chart-caption" style="margin-left:.5rem;">
-              Off-diagonal = combined SHAP of both features · Diagonal = individual contribution
+              How pairs of factors combine to affect denial risk. Diagonal cells show each factor alone; other cells show the combined effect of two factors together.
             </span>
           </div>
           <div id="live-pair-heatmap" class="plotly-container" style="min-height:340px;"></div>
         </div>
         <div class="live-pairs-table-wrap">
           <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
-            Ranked Pairs — ${rankedPairs.length} combinations
+            Top Factor Pairs — ${rankedPairs.length} combinations
           </div>
           <div class="data-table-wrap">
             <table class="data-table" id="live-pairs-table">
@@ -354,9 +354,9 @@ const Interactions = (() => {
     container.innerHTML = `
       <div class="live-section-col">
         <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
-          Triple Combinations — ${triples.length} combinations
+          Triple Factor Combinations — ${triples.length} combinations
           <span class="chart-caption" style="margin-left:.5rem;">
-            Ranked by |combined SHAP|. Bar width = combined contribution.
+            Three factors analysed together — bar length shows how strongly the combination affects denial risk.
           </span>
         </div>
         <div id="live-triple-chart" class="plotly-container" style="min-height:${Math.max(280, triples.length * 46 + 80)}px;"></div>

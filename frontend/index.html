@@ -848,17 +848,14 @@
   <button class="top-nav-tab active" data-tab="overview">
     <img src="assets/overview.png" alt="" /> Overview
   </button>
-  <button class="top-nav-tab" data-tab="shap">
-    <img src="assets/shapanalysis.png" alt="" /> SHAP Analysis
-  </button>
-  <button class="top-nav-tab" data-tab="icd">
-    <img src="assets/icddrilldown.png" alt="" /> ICD Drill-Down
+  <button class="top-nav-tab" data-tab="knowledgebase">
+    <img src="assets/shapanalysis.png" alt="" /> Knowledge Base
   </button>
   <button class="top-nav-tab" data-tab="interactions">
     <img src="assets/interactions.png" alt="" /> Interactions
   </button>
-  <button class="top-nav-tab" data-tab="knowledgebase">
-    <img src="assets/shapanalysis.png" alt="" /> Knowledge Base
+  <button class="top-nav-tab" data-tab="shap">
+    <img src="assets/shapanalysis.png" alt="" /> Model Explainability
   </button>
 
   <div class="top-nav-spacer"></div>
@@ -917,10 +914,9 @@
       <!-- Legacy tab strip (hidden, kept for JS .tab-btn selector) -->
       <div class="tab-strip" aria-hidden="true">
         <button class="tab-btn active" data-tab="overview">Overview</button>
-        <button class="tab-btn" data-tab="shap">SHAP Analysis</button>
-        <button class="tab-btn" data-tab="icd">ICD Drill-Down</button>
-        <button class="tab-btn" data-tab="interactions">Interactions</button>
         <button class="tab-btn" data-tab="knowledgebase">Knowledge Base</button>
+        <button class="tab-btn" data-tab="interactions">Interactions</button>
+        <button class="tab-btn" data-tab="shap">Model Explainability</button>
       </div>
 
       <!-- ============================================================
@@ -929,6 +925,9 @@
       <div id="tab-overview" class="tab-panel active">
 
         <!-- ── Live KPI Strip ─────────────────────────────── -->
+        <div style="padding:.6rem 1.5rem .2rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-secondary);">
+          Live Indicators
+        </div>
         <div id="live-kpi-strip" class="live-kpi-strip">
           <div class="live-kpi-card" id="lkpi-total">
             <div class="live-kpi-label">Claims Processed</div>
@@ -952,6 +951,8 @@
               <span class="live-kpi-metric-label">PR-AUC</span><span class="live-kpi-metric-val" id="lm-pr">—</span>
               <span class="live-kpi-metric-label">Accuracy</span><span class="live-kpi-metric-val" id="lm-acc">—</span>
               <span class="live-kpi-metric-label">Precision</span><span class="live-kpi-metric-val" id="lm-prec">—</span>
+              <span class="live-kpi-metric-label" style="margin-top:.3rem;color:var(--color-text-muted);">Last Trained</span><span class="live-kpi-metric-val" id="lm-trained" style="margin-top:.3rem;">—</span>
+              <span class="live-kpi-metric-label" style="color:var(--color-text-muted);">Retraining</span><span class="live-kpi-metric-val" id="lm-retrain" style="color:var(--color-medium);">—</span>
             </div>
           </div>
         </div>
@@ -1189,12 +1190,12 @@
               <div class="kpi-sub">—</div>
             </div>
             <div id="kpi-highest-act" class="kpi-card">
-              <div class="kpi-label">Highest Activity</div>
+              <div class="kpi-label">Highest Denial </div>
               <div class="kpi-value neutral">—</div>
               <div class="kpi-sub">Most At-Risk Activity</div>
             </div>
             <div id="kpi-avg-act" class="kpi-card">
-              <div class="kpi-label">Average Activity</div>
+              <div class="kpi-label">Average Denial </div>
               <div class="kpi-value neutral">—</div>
               <div class="kpi-sub">Across All Activities</div>
             </div>
@@ -1212,8 +1213,7 @@
           <div class="chart-card" style="margin-bottom:1.25rem;padding-bottom:1rem;">
             <div class="chart-title">Activity-Level Denial Predictions</div>
             <div class="chart-caption">
-              Per-activity XGBoost prediction with SHAP top drivers. Each row is one activity line in the claim.
-              Red rows indicate activities the model predicts will be denied.
+              Each row below is one service or activity on this claim. Rows highlighted in red are those the model believes are most likely to be denied. The last column shows the key factors that influenced that prediction.
             </div>
             <div class="data-table-wrap" style="border:none;border-radius:0;margin-top:.5rem;">
               <table class="data-table act-pred-table" id="activity-predictions-table">
@@ -1300,9 +1300,9 @@
               <span id="shap-reason-label-badge" class="reason-label-badge" style="display:none;"></span>
             </div>
             <div class="chart-caption">
-              Each bar shows how a feature shifts the <strong>predicted denial reason</strong> probability away from the base.
-              Red = pushes toward this denial reason · Green = pushes away from it.
-              Only shown when activity is predicted to be denied.
+              This chart breaks down <em>why</em> the model predicts this specific denial reason for the selected activity.
+              Red bars are factors pushing toward that denial reason — green bars are factors working against it.
+              Only appears when the activity is flagged for denial.
             </div>
             <!-- Denied: show waterfall -->
             <div id="shap-reason-content">
@@ -1326,13 +1326,13 @@
           <!-- ── Scatter + Dependence ──────────────────────────── -->
           <div class="grid-2" style="margin-bottom:1.25rem;">
             <div class="chart-card">
-              <div class="chart-title">Feature Value vs SHAP Value</div>
-              <div class="chart-caption">Each dot = one feature for this activity. Colour = impact strength: blue weak → red strong. Right of zero pushes toward denial.</div>
+              <div class="chart-title">What Influenced This Activity</div>
+              <div class="chart-caption">Each dot is one factor the model considered. Dots to the right increased the denial risk; dots to the left reduced it. Darker red means stronger influence.</div>
               <div id="shap-scatter-chart" class="plotly-container" style="min-height:340px;"></div>
             </div>
             <div class="chart-card">
-              <div class="chart-title">SHAP Dependence — Activity Gross</div>
-              <div class="chart-caption">Activity gross (log) vs SHAP contribution. Above zero → higher amount increases denial likelihood. Below zero → reduces it.</div>
+              <div class="chart-title">Charge Amount vs Denial Risk</div>
+              <div class="chart-caption">Shows how the billed amount for this activity relates to denial risk. The diamond marks this claim — higher on the chart means the amount is pushing toward denial.</div>
               <div id="shap-dependence-chart" class="plotly-container" style="min-height:340px;"></div>
             </div>
           </div>
@@ -1340,7 +1340,7 @@
           <!-- ── All-activities comparison table ──────────────── -->
           <div class="chart-card" style="margin-bottom:1.25rem;">
             <div class="chart-title">All Activities — SHAP Driver Comparison</div>
-            <div class="chart-caption">Top SHAP driver per activity line. Click a row to jump to that activity's detailed analysis above.</div>
+            <div class="chart-caption">All activities on this claim side by side. Click any row to see its full breakdown above.</div>
             <div class="data-table-wrap" style="border:none;border-radius:0;margin-top:.5rem;">
               <table class="data-table shap-all-acts-table" id="shap-all-acts-table">
                 <thead>
@@ -1364,48 +1364,15 @@
           <div class="expander">
             <button class="expander-trigger">How to read these charts <span class="expander-arrow">▼</span></button>
             <div class="expander-body">
-              <p><strong>Activity selector</strong> — choose any activity line from the claim. All charts and KPIs update to show that activity's individual SHAP values from the reason model.</p>
-              <p><strong>Waterfall</strong> — shows how each of the 38 model features shifted the predicted denial reason probability for the selected activity. Red bars push toward this denial reason; green bars push away from it. Only available when the activity is predicted to be denied.</p>
-              <p><strong>Feature Value vs SHAP Value</strong> — each dot is one feature. Position right of zero = pushes toward the predicted denial reason for this activity. Colour intensity = strength of impact.</p>
-              <p><strong>Dependence chart</strong> — shows how the activity gross amount (log-scaled) correlates with its SHAP contribution. The diamond marks this activity.</p>
-              <p><strong>All-activities table</strong> — side-by-side comparison of the predicted denial reason, model confidence, and top 3 reason SHAP drivers for every activity. Click a row to switch the selector above.</p>
-              <p><strong>Denial Reason</strong> — produced by the second (multiclass) model trained specifically on denial reason codes. Confidence is the model's max class probability for the predicted reason.</p>
+              <p><strong>Activity selector</strong> — pick any service line from this claim. All charts below update instantly to show that activity's analysis.</p>
+              <p><strong>Denial reason breakdown</strong> — shows which factors pushed the model toward predicting a specific denial reason (e.g. Medical Necessity, Timely Filing). Only visible when the activity is predicted to be denied.</p>
+              <p><strong>What influenced this activity</strong> — each dot is one factor. Right of centre = increased denial risk, left = reduced it. Colour shows how strongly each factor influenced the outcome.</p>
+              <p><strong>Charge amount vs denial risk</strong> — shows whether the billed amount for this activity is raising or lowering the model's concern.</p>
+              <p><strong>All activities table</strong> — a side-by-side summary of every activity on the claim, the predicted denial reason, and the top three contributing factors. Click any row to drill into it.</p>
+              <p><strong>Denial Reason</strong> — predicted by a separate model trained specifically to classify why a claim is denied. The confidence score shows how certain the model is about that reason.</p>
             </div>
           </div>
 
-        </div>
-      </div>
-
-      <!-- ============================================================
-           TAB 3 — ICD DRILL-DOWN
-           ============================================================ -->
-      <div id="tab-icd" class="tab-panel">
-        <div id="icd-active-caption" class="section-caption mb-3"></div>
-        <div class="filter-bar">
-          <select id="icd-filter-group"></select>
-          <select id="icd-sort">
-            <option value="meanShap">Sort: Mean SHAP ↓</option>
-            <option value="denyRate">Sort: Deny Rate ↓</option>
-            <option value="claims">Sort: Claims ↓</option>
-          </select>
-        </div>
-        <div class="chart-card" style="margin-bottom:1.25rem;">
-          <div class="chart-title">Denial Rate by ICD Group × Encounter Type</div>
-          <div class="chart-caption">Cell = denial % for that combination. Darker = higher denial likelihood.</div>
-          <div id="icd-heatmap" class="plotly-container" style="min-height:400px;"></div>
-        </div>
-        <div class="section-title mb-2">ICD Code Granular SHAP Table</div>
-        <div class="section-caption">Mean SHAP contribution of each ICD code. Red pill = pushes toward denial.</div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th><th>ICD Code</th><th>Description</th><th>ICD Group</th>
-                <th>Claims</th><th>Deny Rate</th><th>Mean SHAP</th><th>Model Prob</th>
-              </tr>
-            </thead>
-            <tbody id="icd-table-body"></tbody>
-          </table>
         </div>
       </div>
 
@@ -1472,7 +1439,7 @@
             <div id="interactions-caption" class="section-caption mb-3"></div>
 
             <div class="section-title mb-2">Top Interaction Pairs</div>
-            <div class="section-caption">Ranked by combined SHAP likelihood. Active claim row highlighted amber.</div>
+            <div class="section-caption">Which pairs of diagnosis and procedure categories most frequently appear together in denied claims. The row matching this claim is highlighted.</div>
             <div class="data-table-wrap" style="margin-bottom:1.5rem;">
               <table class="data-table">
                 <thead>
@@ -1486,14 +1453,14 @@
             </div>
 
             <div class="chart-card" style="margin-bottom:1.25rem;">
-              <div class="chart-title">ICD Group × CPT Group — Mean SHAP Interaction</div>
-              <div class="chart-caption">Darker = stronger combined effect beyond individual features.</div>
+              <div class="chart-title">Diagnosis × Procedure — Combined Risk Heatmap</div>
+              <div class="chart-caption">Shows which combinations of diagnosis category and procedure type carry the strongest combined denial risk. Darker cells = higher combined impact — these combinations are worth reviewing.</div>
               <div id="interactions-shap-heatmap" class="plotly-container" style="min-height:420px;"></div>
             </div>
 
             <div class="chart-card">
-              <div class="chart-title">ICD × CPT Group — Denial Rate Heatmap (Actual %)</div>
-              <div class="chart-caption">Each cell = observed denial rate for that diagnosis–procedure combination.</div>
+              <div class="chart-title">Diagnosis × Procedure — Actual Denial Rate</div>
+              <div class="chart-caption">Historical denial rates for each diagnosis and procedure combination across processed claims. Darker red = this combination is frequently denied in practice.</div>
               <div id="interactions-denial-heatmap" class="plotly-container" style="min-height:420px;"></div>
             </div>
 
