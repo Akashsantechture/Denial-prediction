@@ -1,0 +1,296 @@
+"""
+ai_analyst/thynk_client.py
+--------------------------
+Bridge between the ThynkClient (live API) and the format
+expected by analyst_service.py / the AI analyst.
+
+Public function:
+    validate(claim_intelligence, region) → same shape as thynk_lookup.find()
+    or None on any failure.
+
+The ThynkClient normalizer returns snake_case rules[].
+The analyst expects the same camelCase shape as thynk_lookup._normalise().
+This module converts between the two and handles all errors silently.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from dotenv import load_dotenv
+
+# Load ai_analyst/.env so credentials are available
+_BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(dotenv_path=_BASE_DIR / ".env", override=False)
+
+from .thynk_client_base import ThynkClient
+from .thynk_lookup import _normalise, _SEVERITY_ORDER
+
+logger = logging.getLogger(__name__)
+
+# Singleton client — shared across requests (token cache is thread-safe)
+_client: Optional[ThynkClient] = None
+
+
+def _get_client() -> ThynkClient:
+    global _client
+    if _client is None:
+        _client = ThynkClient(timeout=30, refresh_buffer_seconds=600)
+    return _client
+
+
+def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dict[str, Any]:
+    """
+    Map internal claim intelligence to the Thynk API payload format.
+
+    UAE schema confirmed from real Postman test:
+      Header.ReceiverID, Claim.EpisodeID, Claim.ProviderID, Claim.PayerID,
+      Claim.MemberID, Claim.Encounter (object), Claim.Diagnosis[], Claim.Activity[]
+    """
+    claim = claim_intelligence.get("claim", claim_intelligence)
+
+    line_items = claim.get("activities") or claim.get("services") or []
+    claim_id   = str(claim.get("claim_id") or "")
+
+    from datetime import datetime as _dt
+    _now = _dt.now().strftime("%d/%m/%Y %H:%M")
+
+    if region == "ksa":
+        # KSA payload format (lowercase keys)
+        return {
+            "header": {
+                "senderId":   claim.get("receiver_id", ""),
+                "receiverId": claim.get("payer_id", ""),
+            },
+            "claims": [{
+                "id":              claim_id,
+                "encounterType":   claim.get("encounter_type", ""),
+                "facilityType":    claim.get("facility_type", ""),
+                "department":      claim.get("department", ""),
+                "claimType":       claim.get("claim_type", ""),
+                "claimSubType":    claim.get("claim_subtype", ""),
+                "patientAge":      claim.get("patient_age"),
+                "gender":          claim.get("gender", ""),
+                "primaryDiagnosis": claim.get("primary_diagnosis_code", ""),
+                "items": [
+                    {
+                        "serviceCode": item.get("activity_code") or item.get("service_code", ""),
+                        "quantity":    item.get("activity_quantity") or item.get("service_quantity", 1),
+                        "diagnoses":   item.get("diagnoses", []),
+                    }
+                    for item in line_items
+                ],
+            }],
+        }
+
+    # ── UAE payload — confirmed schema ────────────────────────────────
+    # Build Diagnosis array from all unique diagnoses across activities
+    seen_dx  = set()
+    diagnoses = []
+    for item in line_items:
+        for dx in item.get("diagnoses", []):
+            code = dx.get("diagnosis_code", "")
+            if code and code not in seen_dx:
+                seen_dx.add(code)
+                dtype = dx.get("diagnosis_type", "Principal")
+                # Normalise type to match Thynk expected values
+                if dtype.lower() in ("primary", "principal"):
+                    dtype = "Principal"
+                else:
+                    dtype = "Secondary"
+                diagnoses.append({
+                    "Type":   dtype,
+                    "Code":   code,
+                    "DxInfo": None,
+                    "POA":    None,
+                })
+
+    # Build Activity array
+    activities = []
+    for idx, item in enumerate(line_items, 1):
+        activities.append({
+            "ID":                   f"{claim_id}||{idx}",
+            "Start":                _now,
+            "Type":                 3,   # CPT default
+            "Code":                 item.get("activity_code") or item.get("service_code", ""),
+            "Quantity":             item.get("activity_quantity") or item.get("service_quantity", 1.0),
+            "Net":                  0.0,
+            "Gross":                float(item.get("activity_gross") or item.get("service_gross") or 0.0),
+            "PatientShare":         0.0,
+            "PaymentAmount":        0.0,
+            "List":                 0.0,
+            "Clinician":            claim.get("clinician_id") or "",
+            "PriorAuthorizationID": "",
+            "DenialCode":           None,
+            "VAT":                  None,
+            "VATPercent":           None,
+            "Observation":          None,
+            "Status":               None,
+            "idCaller":             None,
+            "orderingClinician":    None,
+        })
+
+    return {
+        "Header": {
+            "ReceiverID": claim.get("payer_id") or claim.get("receiver_id") or "",
+        },
+        "Claim": {
+            "id":            None,
+            "submissionId":  claim_id,
+            "EpisodeID":     claim_id,
+            "MemberID":      claim.get("member_id") or "",
+            "PayerID":       claim.get("payer_id") or "",
+            "ProviderID":    claim.get("provider_id") or claim.get("receiver_id") or "",
+            "Gross":         float(claim.get("claim_gross") or 0.0),
+            "PatientShare":  0.0,
+            "Net":           float(claim.get("claim_net") or 0.0),
+            "DenialCode":    None,
+            "Encounter": {
+                "FacilityID":           claim.get("facility_id") or "",
+                "Type":                 1,
+                "PatientID":            claim.get("patient_id") or "",
+                "Start":                _now,
+                "End":                  _now,
+                "StartType":            1,
+                "EndType":              1,
+                "TransferSource":       None,
+                "TransferDestination":  None,
+                "NewPatient":           None,
+                "Authorisation":        None,
+                "Status":               None,
+                "orderingClinician":    None,
+                "birthWeight":          None,
+            },
+            "Diagnosis": diagnoses,
+            "Activity":  activities,
+            "Patient": {
+                "GENDER_ID":    "1" if str(claim.get("gender", "")).upper() == "MALE" else "0",
+                "EMIRATES_ID":  claim.get("emirates_id") or "",
+                "PASSPORT_ID":  "",
+                "DATE_OF_BIRTH": "",
+                "NATIONALITY":  claim.get("nationality") or "",
+                "PatientInsurance": {
+                    "MemberID":    None,
+                    "ReceiverID":  None,
+                    "PACKAGE_NAME": "",
+                    "NetworkName":  claim.get("network") or "",
+                    "PlanName":     claim.get("payer_name") or claim.get("policy_name") or "",
+                    "START_DATE":   "",
+                    "END_DATE":     "",
+                    "CoverageClass": None,
+                },
+            },
+            "Resubmission":   None,
+            "Contract":       None,
+            "SupportingInfo": None,
+            "XClaim":         None,
+            "FClaim":         None,
+            "VisitNo":        None,
+        },
+    }
+
+
+def _convert_to_analyst_format(
+    claim_id: str,
+    client_result: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    """
+    Convert ThynkClient normalizer output → thynk_lookup._normalise() format.
+
+    ThynkClient returns snake_case; the analyst expects camelCase items
+    matching the shape already in thynk-claimlookup.json.
+    """
+    if client_result.get("status") not in ("success",):
+        err = client_result.get("error", {})
+        logger.warning(
+            "[ThynkClient] API returned status=%s error=%s",
+            client_result.get("status"), err
+        )
+        return None
+
+    rules = client_result.get("rules", [])
+    if not rules:
+        # Success but no violations — return a valid "found with 0 items" result
+        return {
+            "found":           True,
+            "claim_id":        claim_id,
+            "source":          "live_api",
+            "claim_level":     [],
+            "activity_level":  [],
+            "diagnosis_level": [],
+            "all":             [],
+            "summary":         {"total": 0, "critical": 0, "severe": 0, "warning": 0, "info": 0},
+        }
+
+    # Convert snake_case back to the camelCase shape the analyst reads
+    items = []
+    for r in rules:
+        items.append({
+            "ruleId":        r.get("rule_id", ""),
+            "severity":      r.get("severity", "INFO"),
+            "shortMessage":  r.get("short_message", ""),
+            "longMessage":   r.get("long_message", ""),
+            "objectType":    r.get("object_type", "claim"),
+            "objectId":      r.get("object_id", ""),
+            "activityType":  r.get("activity_type", ""),
+            "code":          r.get("code", ""),
+            "packageName":   r.get("package_name", ""),
+            "denialCodes":   r.get("denial_codes") or [],
+            "source":        "live_api",
+        })
+
+    # Re-use the existing normalise function from thynk_lookup
+    result = _normalise(claim_id, items)
+    result["source"] = "live_api"
+    return result
+
+
+def validate(
+    claim_intelligence: Dict[str, Any],
+    region: str = "uae",
+) -> Optional[Dict[str, Any]]:
+    """
+    Call the live Thynk API and return the same dict shape as thynk_lookup.find().
+
+    Returns None on any error so the caller can silently fall back to the
+    static JSON lookup.
+    """
+    region = region.lower()
+
+    # Check credentials are configured — skip API call if not
+    cred_key = "THYNK_UAE_COMPANY_KEY" if region == "uae" else "THYNK_KSA_COMPANY_KEY"
+    if not os.getenv(cred_key):
+        logger.info(
+            "[ThynkClient] %s not set — skipping live API, using static lookup.", cred_key
+        )
+        return None
+
+    claim = claim_intelligence.get("claim", claim_intelligence)
+    claim_id = str(claim.get("claim_id") or "unknown")
+
+    try:
+        payload = _build_thynk_payload(claim_intelligence, region)
+        client  = _get_client()
+
+        logger.info(
+            "[ThynkClient] Calling live Thynk API for claim %s (region: %s)",
+            claim_id, region.upper()
+        )
+
+        raw_result = client.validate_claim(payload, region=region)
+
+        logger.info(
+            "[ThynkClient] API response: status=%s rules=%d (%.2fs)",
+            raw_result.get("status"),
+            raw_result.get("rule_count", 0),
+            raw_result.get("duration_seconds", 0),
+        )
+
+        return _convert_to_analyst_format(claim_id, raw_result)
+
+    except Exception as exc:
+        logger.warning("[ThynkClient] Unexpected error: %s — falling back to static lookup.", exc)
+        return None

@@ -107,8 +107,17 @@
           return;
         }
 
-        // Hide KB tab if switching away
+        if (target === 'thynk') {
+          document.getElementById('tab-thynk')?.classList.add('active');
+          document.querySelectorAll('.top-nav-tab').forEach(b => {
+            b.classList.toggle('active', b.dataset.tab === 'thynk');
+          });
+          if (typeof ThynkTab !== 'undefined') ThynkTab.renderFromChat();
+          return;
+        }
+
         document.getElementById('tab-knowledgebase')?.classList.remove('active');
+        document.getElementById('tab-thynk')?.classList.remove('active');
 
         document.getElementById(`tab-${target}`)?.classList.add('active');
         if (_lastResult && _lastPayload) {
@@ -945,6 +954,11 @@
       });
 
       Chat.init(rawPayload, result, contributions);
+
+      // Pre-render Thynk tab so it's ready when user clicks it
+      if (typeof ThynkTab !== 'undefined') {
+        setTimeout(() => ThynkTab.renderFromChat(), 800);
+      }
 
       const firstCpt = lineItemsArray?.[0]?.activity_code ?? lineItemsArray?.[0]?.service_code ?? '';
       Interactions.renderPairsTable(

@@ -1,0 +1,146 @@
+{
+  "Header": {
+    "ReceiverID": "INS012"
+  },
+  "Claim": {
+    "id": null,
+    "submissionId": "OP0000000001",
+    "EpisodeID": "OP0000000001",
+    "MemberID": "XXX/XX-000000/X/00000000",
+    "PayerID": "INS000",
+    "ProviderID": "MF2467",
+    "EmiratesIDNumber": "784-1990-0000000-0",
+    "Gross": 0,
+    "PatientShare": 0,
+    "Net": 0,
+    "DenialCode": null,
+    "Encounter": {
+      "orderingClinician": null,
+      "birthWeight": null,
+      "FacilityID": "59",
+      "Type": 1,
+      "PatientID": "0001594113",
+      "Start": "04/07/2026 11:45",
+      "End": "11/07/2026 23:59",
+      "StartType": 1,
+      "EndType": 1,
+      "TransferSource": null,
+      "TransferDestination": null,
+      "NewPatient": null,
+      "Authorisation": null,
+      "Status": null
+    },
+    "Diagnosis": [
+      {
+        "Type": "Principal",
+        "Code": "M25.562",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "M25.561",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "M25.462",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "A09",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "R19.7",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "M76.31",
+        "DxInfo": null,
+        "POA": null
+      }
+    ],
+    "Activity": [
+      {
+        "idCaller": null,
+        "ID": "5428314",
+        "Start": "18/08/2026 10:21",
+        "Type": 3,
+        "Code": "80076",
+        "Quantity": 1,
+        "Net": 186.39,
+        "Clinician": "D36894",
+        "orderingClinician": null,
+        "PriorAuthorizationID": null,
+        "List": 186.39,
+        "Gross": 186.39,
+        "PatientShare": 0,
+        "PaymentAmount": null,
+        "DenialCode": "MNEC-003",
+        "VAT": 0,
+        "VATPercent": 0,
+        "Observation": null,
+        "Status": null
+      },
+      {
+        "idCaller": null,
+        "ID": "5428313",
+        "Start": "18/08/2026 09:49",
+        "Type": 8,
+        "Code": "10_1",
+        "Quantity": 1,
+        "Net": 210,
+        "Clinician": "D36894",
+        "orderingClinician": null,
+        "PriorAuthorizationID": null,
+        "List": 210,
+        "Gross": 210,
+        "PatientShare": 0,
+        "PaymentAmount": null,
+        "DenialCode": "CLAI-016",
+        "VAT": 0,
+        "VATPercent": 0,
+        "Observation": null,
+        "Status": null
+      }
+    ],
+    "Resubmission": null,
+    "Contract": null,
+    "Patient": {
+      "GENDER_ID": "0",
+      "EMIRATES_ID": "784-1990-0000000-0",
+      "PASSPORT_ID": null,
+      "DATE_OF_BIRTH": "01/01/1990",
+      "NATIONALITY": "XXX",
+      "MARTIAL_STATUS": null,
+      "Religion": null,
+      "EMIRATE_TYPES": 3,
+      "PatientInsurance": {
+        "MemberID": null,
+        "ReceiverID": null,
+        "PACKAGE_NAME": null,
+        "NetworkName": null,
+        "SubNetworkName": null,
+        "PlanName": "PLAN - IND - STRD - SAMPLE",
+        "START_DATE": "01/06/2025 00:00",
+        "END_DATE": null,
+        "CoverageClass": null,
+        "CoPayment": null,
+        "Deductible": null
+      }
+    },
+    "XClaim": null,
+    "FClaim": null,
+    "SupportingInfo": null,
+    "ClaimType": null,
+    "VisitNo": null
+  }
+}

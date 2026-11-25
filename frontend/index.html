@@ -851,6 +851,9 @@
   <button class="top-nav-tab" data-tab="knowledgebase">
     <img src="assets/shapanalysis.png" alt="" /> Knowledge Base
   </button>
+  <button class="top-nav-tab" data-tab="thynk">
+    <img src="assets/shapanalysis.png" alt="" /> Thynk Response
+  </button>
   <button class="top-nav-tab" data-tab="interactions">
     <img src="assets/interactions.png" alt="" /> Interactions
   </button>
@@ -915,6 +918,7 @@
       <div class="tab-strip" aria-hidden="true">
         <button class="tab-btn active" data-tab="overview">Overview</button>
         <button class="tab-btn" data-tab="knowledgebase">Knowledge Base</button>
+        <button class="tab-btn" data-tab="thynk">Thynk Response</button>
         <button class="tab-btn" data-tab="interactions">Interactions</button>
         <button class="tab-btn" data-tab="shap">Model Explainability</button>
       </div>
@@ -1470,7 +1474,44 @@
       </div><!-- /tab-interactions -->
 
       <!-- ============================================================
-           TAB 5 — KNOWLEDGE BASE (Global RAG)
+           TAB — THYNK RESPONSE
+           ============================================================ -->
+      <div id="tab-thynk" class="tab-panel">
+
+        <div id="thynk-placeholder" class="placeholder-box">
+          <div class="ph-icon">🔍</div>
+          <p>Submit a claim to see the Thynk validation response.</p>
+        </div>
+
+        <div id="thynk-content" style="display:none;">
+
+          <!-- Summary strip -->
+          <div id="thynk-summary-strip" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem;"></div>
+
+          <!-- Rules table -->
+          <div class="data-table-wrap">
+            <table class="data-table" id="thynk-rules-table">
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Rule ID</th>
+                  <th>Applies To</th>
+                  <th>Object</th>
+                  <th>Issue</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="thynk-rules-body">
+              </tbody>
+            </table>
+          </div>
+
+        </div><!-- /thynk-content -->
+
+      </div><!-- /tab-thynk -->
+
+      <!-- ============================================================
+           TAB — KNOWLEDGE BASE (Global RAG)
            Completely standalone — no interaction with claim session flow.
            ============================================================ -->
       <div id="tab-knowledgebase" class="tab-panel">
@@ -1559,6 +1600,7 @@
 <script src="js/icd.js?v=7"></script>
 <script src="js/interactions.js?v=11"></script>
 <script src="js/knowledgebase.js?v=1"></script>
+<script src="js/thynk.js?v=1"></script>
 <script src="js/chat.js?v=9"></script>
 <script src="js/app.js?v=15"></script>
 

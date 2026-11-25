@@ -51,9 +51,10 @@ const Chat = (() => {
   // ── State ────────────────────────────────────────────────────────────
   let _payload       = null;
   let _result        = null;
-  let _contributions = [];  // aggregated claim-level SHAP from SHAP.fromApiResult()
+  let _contributions = [];
   let _sessionId     = null;
   let _mode          = 'INACTIVE';
+  let _thynkData     = null;   // thynk_validation from session response
 
   // ── DOM helpers ──────────────────────────────────────────────────────
   const _el    = id => document.getElementById(id);
@@ -692,6 +693,9 @@ ${drivers}`;
     if (sr.ok) {
       _sessionId = sr.session_id;
       _mode = 'LLM';
+      if (sr.thynk_validation) {
+        _thynkData = sr.thynk_validation;
+      }
 
       if (sr.initial_summary) {
         // Replace the placeholder greeting with the AI-generated summary
@@ -756,7 +760,7 @@ ${drivers}`;
   function clear() {
     if (_sessionId) AnalystAPI.deleteSession(_sessionId);
     _payload = null; _result = null; _contributions = [];
-    _sessionId = null; _mode = 'INACTIVE';
+    _sessionId = null; _mode = 'INACTIVE'; _thynkData = null;
     const el = _msgs();
     if (el) el.innerHTML = '';
     _idle()?.classList.remove('hidden');
@@ -766,5 +770,5 @@ ${drivers}`;
     _updateBadge();
   }
 
-  return { init, send, clear };
+  return { init, send, clear, getThynkData: () => _thynkData };
 })();

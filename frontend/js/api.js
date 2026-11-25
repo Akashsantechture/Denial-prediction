@@ -310,10 +310,11 @@ const AnalystAPI = (() => {
       if (response.status === 200) {
         const data = await response.json();
         return {
-          ok:              true,
-          session_id:      data.session_id,
-          initial_summary: data.initial_summary ?? null,
-          rag_used:        data.rag_used ?? false,
+          ok:               true,
+          session_id:       data.session_id,
+          initial_summary:  data.initial_summary ?? null,
+          rag_used:         data.rag_used ?? false,
+          thynk_validation: data.thynk_validation ?? null,
         };
       }
       const body = await response.json().catch(() => ({}));

@@ -1,0 +1,128 @@
+{
+  "Header": {
+    "ReceiverID": "GOLD"
+  },
+  "Claim": {
+    "id": null,
+    "submissionId": "APM-OP-260000058",
+    "EpisodeID": "APM-OP-260000058",
+    "MemberID": "784-1890-5273652-7",
+    "PayerID": "INS017",
+    "ProviderID": "MF1992",
+    "EmiratesIDNumber": null,
+    "Gross": null,
+    "PatientShare": null,
+    "Net": 0,
+    "DenialCode": null,
+    "Encounter": {
+      "orderingClinician": null,
+      "birthWeight": null,
+      "FacilityID": "MF1992",
+      "Type": 1,
+      "PatientID": null,
+      "Start": "23/02/2026 09:52",
+      "End": null,
+      "StartType": null,
+      "EndType": null,
+      "TransferSource": null,
+      "TransferDestination": null,
+      "NewPatient": null,
+      "Authorisation": null,
+      "Status": null
+    },
+    "Diagnosis": [
+      {
+        "Type": "Principal",
+        "Code": "N02.5",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "N02.0",
+        "DxInfo": null,
+        "POA": null
+      },
+      {
+        "Type": "Secondary",
+        "Code": "N02.A",
+        "DxInfo": null,
+        "POA": null
+      }
+    ],
+    "Activity": [
+      {
+        "idCaller": null,
+        "ID": "1",
+        "Start": "23/02/2026 09:52",
+        "Type": 3,
+        "Code": "72141",
+        "Quantity": null,
+        "Net": 1,
+        "Clinician": "GEN00000",
+        "orderingClinician": null,
+        "PriorAuthorizationID": null,
+        "List": null,
+        "Gross": null,
+        "PatientShare": null,
+        "PaymentAmount": null,
+        "DenialCode": null,
+        "VAT": null,
+        "VATPercent": null,
+        "Observation": null,
+        "Status": null
+      },
+      {
+        "idCaller": null,
+        "ID": "2",
+        "Start": "23/02/2026 09:52",
+        "Type": 3,
+        "Code": "97162",
+        "Quantity": null,
+        "Net": 1,
+        "Clinician": "GEN00000",
+        "orderingClinician": null,
+        "PriorAuthorizationID": null,
+        "List": null,
+        "Gross": null,
+        "PatientShare": null,
+        "PaymentAmount": null,
+        "DenialCode": null,
+        "VAT": null,
+        "VATPercent": null,
+        "Observation": null,
+        "Status": null
+      }
+    ],
+    "Resubmission": null,
+    "Contract": null,
+    "Patient": {
+      "GENDER_ID": "1",
+      "EMIRATES_ID": null,
+      "PASSPORT_ID": null,
+      "DATE_OF_BIRTH": "11/04/2009 00:00",
+      "NATIONALITY": null,
+      "MARTIAL_STATUS": "U",
+      "Religion": "Other",
+      "EMIRATE_TYPES": null,
+      "PatientInsurance": {
+        "MemberID": "784-1890-5273652-7",
+        "ReceiverID": null,
+        "PACKAGE_NAME": null,
+        "NetworkName": "GOLD",
+        "SubNetworkName": null,
+        "PlanName": "GOLD",
+        "START_DATE": null,
+        "END_DATE": null,
+        "CoverageClass": null,
+        "CoPayment": null,
+        "Deductible": null
+      }
+    },
+    "XClaim": null,
+    "FClaim": null,
+    "SupportingInfo": null,
+    "ClaimType": null,
+    "VisitNo": "APM-OP-260000058"
+  }
+}

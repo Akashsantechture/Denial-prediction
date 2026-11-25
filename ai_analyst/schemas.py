@@ -17,8 +17,9 @@ class AnalystSessionRequest(BaseModel):
 class AnalystSessionResponse(BaseModel):
     session_id: str
     message: str
-    initial_summary: str | None = None  # Auto-generated summary
-    rag_used: bool = False              # Whether RAG was used in summary
+    initial_summary: str | None = None
+    rag_used: bool = False
+    thynk_validation: dict | None = None
 
 
 class AnalystChatRequest(BaseModel):

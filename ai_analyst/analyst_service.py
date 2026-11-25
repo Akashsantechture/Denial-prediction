@@ -41,7 +41,19 @@ class AnalystService:
             or claim_intelligence.get("claim_id")
         )
 
-        thynk_data = thynk_lookup.find(str(claim_id), region=region) if claim_id else None
+        # ── Live Thynk API → fallback to static lookup ───────
+        thynk_data = None
+        try:
+            from . import thynk_client
+            thynk_data = thynk_client.validate(claim_intelligence, region=region)
+            if thynk_data:
+                print(f"[ThynkClient] Live API returned {thynk_data['summary']['total']} rules for claim {claim_id}")
+        except Exception as exc:
+            print(f"[ThynkClient] Live call failed: {exc}")
+
+        # Static JSON fallback
+        if thynk_data is None:
+            thynk_data = thynk_lookup.find(str(claim_id), region=region)
 
         if thynk_data:
             print(

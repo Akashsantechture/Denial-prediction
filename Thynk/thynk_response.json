@@ -5,6 +5,53 @@
             "activityAmount": 0.0,
             "activityType": null,
             "claimAmount": 0.0,
+            "code": "P00.0",
+            "codeDescriptions": [
+                {
+                    "code": "P00.0",
+                    "longDescription": "Fetus and newborn affected by maternal hypertensive disorders",
+                    "shortDescription": "Fetus & newborn aff by mat H/T disrd",
+                    "type": "ICD10"
+                }
+            ],
+            "denialCodes": null,
+            "episodeId": "try-thynk",
+            "longMessage": "As per  Coding Standards, the ICD provided cannot be reported as Principal diagnosis.",
+            "objectId": "C1",
+            "objectType": "DIAGNOSIS",
+            "packageName": "CODE_GUIDELINES",
+            "pin": null,
+            "referenceLinks": [],
+            "ruleId": "K120.01",
+            "ruleTitle": "Unacceptable_Principal_Diagnosis",
+            "severity": "SEVERE",
+            "shortMessage": "Diagnosis [P00.0 - Fetus & newborn aff by mat H/T disrd] coded as principal is unacceptable."
+        },
+        {
+            "actions": null,
+            "activityAmount": 0.0,
+            "activityType": null,
+            "claimAmount": 0.0,
+            "code": null,
+            "codeDescriptions": [],
+            "denialCodes": null,
+            "episodeId": "try-thynk",
+            "longMessage": "For AXA, the patient insurance ID / member ID should consist of 4 numeric digits (0-9) followed by slash(/) followed by a single alpha digit (A-Z) followed by slash(/) followed by a single numeric digit (0-9) (e.g. 3273/W/3).",
+            "objectId": "try-thynk",
+            "objectType": "CLAIM",
+            "packageName": "VALIDATION",
+            "pin": null,
+            "referenceLinks": [],
+            "ruleId": "K3.01",
+            "ruleTitle": "Member_ID_Format_AXA",
+            "severity": "SEVERE",
+            "shortMessage": "Invalid Patient Insurance Member ID format."
+        },
+        {
+            "actions": null,
+            "activityAmount": 0.0,
+            "activityType": null,
+            "claimAmount": 0.0,
             "code": "99999-99-99",
             "codeDescriptions": [
                 {
@@ -32,27 +79,20 @@
             "activityAmount": 0.0,
             "activityType": null,
             "claimAmount": 0.0,
-            "code": "P00.0",
-            "codeDescriptions": [
-                {
-                    "code": "P00.0",
-                    "longDescription": "Fetus and newborn affected by maternal hypertensive disorders",
-                    "shortDescription": "Fetus & newborn aff by mat H/T disrd",
-                    "type": "ICD10"
-                }
-            ],
+            "code": "99999-99-99",
+            "codeDescriptions": [],
             "denialCodes": null,
             "episodeId": "try-thynk",
-            "longMessage": "As per CHI ICD Edit reference, ICD Code [P00.0] is not compatible to bill for the patient age [2 Years 0 Months 1 Day].Allowed age for ICD [P00.0] is [0]Year  to [1] Year . Please bill the ICD as per the allowed age bracket.",
-            "objectId": "C1",
-            "objectType": "DIAGNOSIS",
+            "longMessage": "Outpatient activity start date must be within 24 hours from encounter start.",
+            "objectId": "5455",
+            "objectType": "ACTIVITY",
             "packageName": "VALIDATION",
             "pin": null,
             "referenceLinks": [],
-            "ruleId": "K613.01",
-            "ruleTitle": "ICD10_AM_Age",
+            "ruleId": "K33.01",
+            "ruleTitle": "Activity_Start",
             "severity": "SEVERE",
-            "shortMessage": " ICD Code [P00.0 - Fetus & newborn aff by mat H/T disrd] is not compatible to bill for the patient age [2 Years 0 Months 1 Day].Allowed age for ICD [P00.0 - Fetus & newborn aff by mat H/T disrd] is [0]Year  to [1] Year ."
+            "shortMessage": "Outpatient activity start date must be within 24 hours from encounter start."
         },
         {
             "actions": null,
@@ -60,26 +100,19 @@
             "activityType": null,
             "claimAmount": 0.0,
             "code": "99999-99-99",
-            "codeDescriptions": [
-                {
-                    "code": "99999-99-99",
-                    "longDescription": "Unlisted Ambulatory / Out-patient Procedure Code",
-                    "shortDescription": "Unlisted Ambulatory / Out-patient Procedure Code",
-                    "type": "SBS_CODE"
-                }
-            ],
+            "codeDescriptions": [],
             "denialCodes": null,
             "episodeId": "try-thynk",
-            "longMessage": "SBS Code [99999-99-99]  is an expired code as per the KSA Current SBS Code Version.",
+            "longMessage": "When specific unlisted codes from below list are available then it should be coded and SBS code unlisted service (99999-99-99) should not be coded, List of specific unlisted procedure: oral medicine/pathology/surgery, imaging, chemistry, Immunoassay detection, molecular diagnostic, clinical pathology, assisted reproduction (male or female) etc. Note: SBS unlisted codes may not be used to report medications nor medical devices and consumables.",
             "objectId": "5455",
             "objectType": "ACTIVITY",
-            "packageName": "VALIDATION",
+            "packageName": "CODE_GUIDELINES",
             "pin": null,
             "referenceLinks": [],
-            "ruleId": "K528.08",
-            "ruleTitle": "SBS_CODES_Expired",
+            "ruleId": "K285.01",
+            "ruleTitle": "CHI_Unlisted_Procedures",
             "severity": "SEVERE",
-            "shortMessage": "SBS Code [99999-99-99 - Unlisted Ambulatory / Out-patient Procedure Code]  is an expired code as per the KSA Current SBS Code Version."
+            "shortMessage": "Assign SBS code (99999-99-99) unlisted Ambulatory/Out-patient Procedure service code when specific unlisted codes are not available. Please refer long message."
         },
         {
             "actions": null,
@@ -106,26 +139,6 @@
             "activityAmount": 0.0,
             "activityType": null,
             "claimAmount": 0.0,
-            "code": null,
-            "codeDescriptions": [],
-            "denialCodes": null,
-            "episodeId": "try-thynk",
-            "longMessage": "For AXA, the patient insurance ID / member ID should consist of 4 numeric digits (0-9) followed by slash(/) followed by a single alpha digit (A-Z) followed by slash(/) followed by a single numeric digit (0-9) (e.g. 3273/W/3).",
-            "objectId": "try-thynk",
-            "objectType": "CLAIM",
-            "packageName": "VALIDATION",
-            "pin": null,
-            "referenceLinks": [],
-            "ruleId": "K3.01",
-            "ruleTitle": "Member_ID_Format_AXA",
-            "severity": "SEVERE",
-            "shortMessage": "Invalid Patient Insurance Member ID format."
-        },
-        {
-            "actions": null,
-            "activityAmount": 0.0,
-            "activityType": null,
-            "claimAmount": 0.0,
             "code": "P00.0",
             "codeDescriptions": [
                 {
@@ -137,16 +150,16 @@
             ],
             "denialCodes": null,
             "episodeId": "try-thynk",
-            "longMessage": "Diagnosis [P00.0] code should not be reported with newborn babies (age up to 28 days). Please use the relevant newborn diagnosis code.",
+            "longMessage": "As per CHI ICD Edit reference, ICD Code [P00.0] is not compatible to bill for the patient age [2 Years 0 Months 1 Day].Allowed age for ICD [P00.0] is [0]Year  to [1] Year . Please bill the ICD as per the allowed age bracket.",
             "objectId": "C1",
             "objectType": "DIAGNOSIS",
-            "packageName": "CODE_GUIDELINES",
+            "packageName": "VALIDATION",
             "pin": null,
             "referenceLinks": [],
-            "ruleId": "K76.01",
-            "ruleTitle": "New_Born_Diagnosis_CodesVsAge",
-            "severity": "CRITICAL",
-            "shortMessage": "ICD-10 that start with Z38 can only be used if newborn age is less than 29 days. Do not add this code to Mother's admission diagnosis"
+            "ruleId": "K613.01",
+            "ruleTitle": "ICD10_AM_Age",
+            "severity": "SEVERE",
+            "shortMessage": " ICD Code [P00.0 - Fetus & newborn aff by mat H/T disrd] is not compatible to bill for the patient age [2 Years 0 Months 1 Day].Allowed age for ICD [P00.0 - Fetus & newborn aff by mat H/T disrd] is [0]Year  to [1] Year ."
         },
         {
             "actions": null,
@@ -184,16 +197,16 @@
             ],
             "denialCodes": null,
             "episodeId": "try-thynk",
-            "longMessage": "As per  Coding Standards, the ICD provided cannot be reported as Principal diagnosis.",
+            "longMessage": "Diagnosis [P00.0] code should not be reported with newborn babies (age up to 28 days). Please use the relevant newborn diagnosis code.",
             "objectId": "C1",
             "objectType": "DIAGNOSIS",
             "packageName": "CODE_GUIDELINES",
             "pin": null,
             "referenceLinks": [],
-            "ruleId": "K120.01",
-            "ruleTitle": "Unacceptable_Principal_Diagnosis",
-            "severity": "SEVERE",
-            "shortMessage": "Diagnosis [P00.0 - Fetus & newborn aff by mat H/T disrd] coded as principal is unacceptable."
+            "ruleId": "K76.01",
+            "ruleTitle": "New_Born_Diagnosis_CodesVsAge",
+            "severity": "CRITICAL",
+            "shortMessage": "ICD-10 that start with Z38 can only be used if newborn age is less than 29 days. Do not add this code to Mother's admission diagnosis"
         },
         {
             "actions": null,
@@ -201,19 +214,26 @@
             "activityType": null,
             "claimAmount": 0.0,
             "code": "99999-99-99",
-            "codeDescriptions": [],
+            "codeDescriptions": [
+                {
+                    "code": "99999-99-99",
+                    "longDescription": "Unlisted Ambulatory / Out-patient Procedure Code",
+                    "shortDescription": "Unlisted Ambulatory / Out-patient Procedure Code",
+                    "type": "SBS_CODE"
+                }
+            ],
             "denialCodes": null,
             "episodeId": "try-thynk",
-            "longMessage": "When specific unlisted codes from below list are available then it should be coded and SBS code unlisted service (99999-99-99) should not be coded, List of specific unlisted procedure: oral medicine/pathology/surgery, imaging, chemistry, Immunoassay detection, molecular diagnostic, clinical pathology, assisted reproduction (male or female) etc. Note: SBS unlisted codes may not be used to report medications nor medical devices and consumables.",
+            "longMessage": "SBS Code [99999-99-99]  is an expired code as per the KSA Current SBS Code Version.",
             "objectId": "5455",
             "objectType": "ACTIVITY",
-            "packageName": "CODE_GUIDELINES",
+            "packageName": "VALIDATION",
             "pin": null,
             "referenceLinks": [],
-            "ruleId": "K285.01",
-            "ruleTitle": "CHI_Unlisted_Procedures",
+            "ruleId": "K528.08",
+            "ruleTitle": "SBS_CODES_Expired",
             "severity": "SEVERE",
-            "shortMessage": "Assign SBS code (99999-99-99) unlisted Ambulatory/Out-patient Procedure service code when specific unlisted codes are not available. Please refer long message."
+            "shortMessage": "SBS Code [99999-99-99 - Unlisted Ambulatory / Out-patient Procedure Code]  is an expired code as per the KSA Current SBS Code Version."
         },
         {
             "actions": null,
@@ -241,26 +261,6 @@
             "ruleTitle": "New_Born_Diagnosis_CodesVsAge_ICD",
             "severity": "CRITICAL",
             "shortMessage": "Newborn diagnosis code [P00.0 - Fetus & newborn aff by mat H/T disrd] are only to be used for ages up to 28 days."
-        },
-        {
-            "actions": null,
-            "activityAmount": 0.0,
-            "activityType": null,
-            "claimAmount": 0.0,
-            "code": "99999-99-99",
-            "codeDescriptions": [],
-            "denialCodes": null,
-            "episodeId": "try-thynk",
-            "longMessage": "Outpatient activity start date must be within 24 hours from encounter start.",
-            "objectId": "5455",
-            "objectType": "ACTIVITY",
-            "packageName": "VALIDATION",
-            "pin": null,
-            "referenceLinks": [],
-            "ruleId": "K33.01",
-            "ruleTitle": "Activity_Start",
-            "severity": "SEVERE",
-            "shortMessage": "Outpatient activity start date must be within 24 hours from encounter start."
         }
     ],
     "errorCode": null,

@@ -402,14 +402,23 @@ def create_analyst_session(
         session_id, initial_summary = analyst_service.create_session(
             claim_intelligence=request.claim_intelligence,
             region=region,
-            auto_summarize=True,  # Enable auto-summary
+            auto_summarize=True,
         )
+
+        # Extract thynk_validation from stored claim intelligence to return to frontend
+        thynk_data = None
+        try:
+            ci = session_manager.get_claim_intelligence(session_id)
+            thynk_data = ci.get("thynk_validation") if ci else None
+        except Exception:
+            pass
 
         return AnalystSessionResponse(
             session_id=session_id,
             message="Analyst session created successfully.",
             initial_summary=initial_summary,
             rag_used=initial_summary is not None,
+            thynk_validation=thynk_data,
         )
 
     except Exception as exc:
