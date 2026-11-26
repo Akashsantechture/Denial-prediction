@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 
 # Load ai_analyst/.env so credentials are available
 _BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(dotenv_path=_BASE_DIR / ".env", override=False)
+load_dotenv(dotenv_path=_BASE_DIR / ".env", override=True)
 
 from .thynk_client_base import ThynkClient
 from .thynk_lookup import _normalise, _SEVERITY_ORDER
@@ -59,30 +59,113 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
     _now = _dt.now().strftime("%d/%m/%Y %H:%M")
 
     if region == "ksa":
-        # KSA payload format (lowercase keys)
+        # ── KSA payload — confirmed schema from ksathynkpayload.json ──────
+        # Uses claims[].activity[] (NOT items[])
+        # Diagnosis uses {type, code, id} format
+        # Patient is a nested object with genderId (int)
+
+        seen_dx_ksa = set()
+        ksa_diagnoses = []
+        for item in line_items:
+            for dx in item.get("diagnoses", []):
+                code = dx.get("diagnosis_code", "")
+                if code and code not in seen_dx_ksa:
+                    seen_dx_ksa.add(code)
+                    dtype = dx.get("diagnosis_type", "Principal")
+                    dtype = "Principal" if dtype.lower() in ("primary", "principal") else "Secondary"
+                    ksa_diagnoses.append({
+                        "type": dtype,
+                        "code": code,
+                        "id":   f"C{len(ksa_diagnoses)+1}",
+                    })
+
+        ksa_activities = []
+        for idx_a, item in enumerate(line_items, 1):
+            g = float(item.get("service_gross") or item.get("activity_gross") or 0.0)
+            n = float(item.get("service_net") or item.get("activity_net") or g)
+            ksa_activities.append({
+                "id":                   str(idx_a),
+                "activityId":           f"ACT-{claim_id}-{idx_a}",
+                "idCaller":             idx_a,
+                "start":                claim.get("encounter_start") or _now,
+                "type":                 item.get("service_type") or item.get("activity_type") or 21,
+                "code":                 item.get("service_code") or item.get("activity_code", ""),
+                "quantity":             item.get("service_quantity") or item.get("activity_quantity") or 1,
+                "list":                 g,
+                "gross":                g,
+                "net":                  n,
+                "patientShare":         0.0,
+                "providerNet":          n,
+                "paymentAmount":        0.0,
+                "copayment":            0.0,
+                "deductible":           0.0,
+                "clinician":            item.get("clinician_id") or claim.get("clinician_id") or "UNSPECIFIED",
+                "orderingClinician":    item.get("clinician_id") or claim.get("clinician_id") or "UNSPECIFIED",
+                "priorAuthorizationId": None,
+                "denialCode":           None,
+                "manualPrices":         False,
+                "providerType":         3,
+                "providerCode":         item.get("service_code") or item.get("activity_code", ""),
+                "providerPatientShare": 0.0,
+            })
+
+        gender_str = str(claim.get("gender", "")).upper()
+        gender_id  = 1 if gender_str in ("MALE", "M") else 2 if gender_str in ("FEMALE", "F") else 9
+
         return {
             "header": {
-                "senderId":   claim.get("receiver_id", ""),
-                "receiverId": claim.get("payer_id", ""),
+                "receiverId": claim.get("payer_id") or claim.get("receiver_id") or "UNSPECIFIED",
             },
             "claims": [{
-                "id":              claim_id,
-                "encounterType":   claim.get("encounter_type", ""),
-                "facilityType":    claim.get("facility_type", ""),
-                "department":      claim.get("department", ""),
-                "claimType":       claim.get("claim_type", ""),
-                "claimSubType":    claim.get("claim_subtype", ""),
-                "patientAge":      claim.get("patient_age"),
-                "gender":          claim.get("gender", ""),
-                "primaryDiagnosis": claim.get("primary_diagnosis_code", ""),
-                "items": [
-                    {
-                        "serviceCode": item.get("activity_code") or item.get("service_code", ""),
-                        "quantity":    item.get("activity_quantity") or item.get("service_quantity", 1),
-                        "diagnoses":   item.get("diagnoses", []),
-                    }
-                    for item in line_items
-                ],
+                "id":           claim_id,
+                "episodeId":    claim_id,
+                "memberId":     claim.get("member_id") or "UNSPECIFIED",
+                "payerId":      claim.get("payer_id") or "UNSPECIFIED",
+                "providerId":   claim.get("provider_id") or claim.get("receiver_id") or "UNSPECIFIED",
+                "gross":        float(claim.get("claim_gross") or 0.0),
+                "patientShare": 0.0,
+                "net":          float(claim.get("claim_net") or 0.0),
+                "patient": {
+                    "idCaller":       None,
+                    "patientName":    "UNSPECIFIED",
+                    "patientSurname": "UNSPECIFIED",
+                    "genderId":       gender_id,
+                    "passportId":     None,
+                    "drivingLicense": None,
+                    "dateOfBirth":    claim.get("date_of_birth") or "01/01/1990 00:00",
+                    "emirateTypes":   None,
+                    "patientInsurance": {
+                        "idCaller":           None,
+                        "planName":           claim.get("policy_name") or claim.get("payer_name") or None,
+                        "networkName":        claim.get("network") or None,
+                        "networkId":          None,
+                        "startDate":          None,
+                        "endDate":            None,
+                        "grossPremium":       0,
+                        "policyHolderTypeId": None,
+                        "isExpired":          None,
+                        "policyNumber":       None,
+                        "verified":           None,
+                        "admissionType":      None,
+                        "isPending":          None,
+                        "maternity":          None,
+                        "dental":             "0",
+                        "optical":            "0",
+                        "relationTo":         None,
+                        "insuranceLisence":   None,
+                        "packageName":        None,
+                    },
+                },
+                "encounter": {
+                    "type":      1,
+                    "patientId": claim.get("patient_id") or None,
+                    "start":     claim.get("encounter_start") or _now,
+                    "end":       claim.get("encounter_end") or _now,
+                    "startType": 99,
+                    "endType":   1,
+                },
+                "diagnosis": ksa_diagnoses,
+                "activity":  ksa_activities,
             }],
         }
 
@@ -205,6 +288,7 @@ def _convert_to_analyst_format(
     """
     if client_result.get("status") not in ("success",):
         err = client_result.get("error", {})
+        print(f"[ThynkClient] _convert got status={client_result.get('status')} http={client_result.get('http_status')} err={err}")
         logger.warning(
             "[ThynkClient] API returned status=%s error=%s",
             client_result.get("status"), err
@@ -259,10 +343,16 @@ def validate(
     static JSON lookup.
     """
     region = region.lower()
+    print(f"[ThynkClient] validate() called: region={region}")
+
+    # Reload env to ensure credentials are available (safe to call multiple times)
+    load_dotenv(dotenv_path=_BASE_DIR / ".env", override=True)
 
     # Check credentials are configured — skip API call if not
     cred_key = "THYNK_UAE_COMPANY_KEY" if region == "uae" else "THYNK_KSA_COMPANY_KEY"
-    if not os.getenv(cred_key):
+    cred_val = os.getenv(cred_key)
+    print(f"[ThynkClient] cred_key={cred_key} set={bool(cred_val)}")
+    if not cred_val:
         logger.info(
             "[ThynkClient] %s not set — skipping live API, using static lookup.", cred_key
         )
@@ -292,5 +382,7 @@ def validate(
         return _convert_to_analyst_format(claim_id, raw_result)
 
     except Exception as exc:
-        logger.warning("[ThynkClient] Unexpected error: %s — falling back to static lookup.", exc)
+        import traceback
+        print(f"[ThynkClient] ERROR for region={region} claim={claim_id}: {exc}")
+        traceback.print_exc()
         return None

@@ -748,7 +748,7 @@ ${drivers}`;
         html += `<p class="chat-fallback-notice">⚡ Local response — AI Analyst temporarily unavailable.</p>`;
       }
       if (ragUsed) {
-        html += `<p class="chat-rag-notice">✦ Response enhanced with CHI rule knowledge base</p>`;
+        html += `<p class="chat-rag-notice">✦ Response enhanced with rule knowledge base</p>`;
       }
       thinking.innerHTML = html;
       _msgs().scrollTop = _msgs().scrollHeight;

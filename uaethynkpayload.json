@@ -1,0 +1,185 @@
+{
+    "Header": {
+        "ReceiverID": "INS012"
+    },
+    "Claim": {
+        "id": null,
+        "submissionId": "OP0000246351",
+        "EpisodeID": "OP0000246351",
+        "MemberID": "IND/ME-151257/S/10781673",
+        "PayerID": "INS012",
+        "ProviderID": "MF2467",
+        "EmiratesIDNumber": "784-1986-8303096-3",
+        "Gross": 0.0,
+        "PatientShare": 0.0,
+        "Net": 0.0,
+        "DenialCode": null,
+        "Encounter": {
+            "orderingClinician": null,
+            "birthWeight": null,
+            "FacilityID": "59",
+            "Type": 1,
+            "PatientID": "0001594113",
+            "Start": "04/07/2026 11:45",
+            "End": "11/07/2026 23:59",
+            "StartType": 1,
+            "EndType": 1,
+            "TransferSource": null,
+            "TransferDestination": null,
+            "NewPatient": null,
+            "Authorisation": null,
+            "Status": null
+        },
+        "Diagnosis": [
+            {
+                "Type": "Principal",
+                "Code": "M25.562",
+                "DxInfo": null,
+                "POA": null
+            },
+            {
+                "Type": "Secondary",
+                "Code": "M25.561",
+                "DxInfo": null,
+                "POA": null
+            },
+            {
+                "Type": "Secondary",
+                "Code": "M25.462",
+                "DxInfo": null,
+                "POA": null
+            },
+            {
+                "Type": "Secondary",
+                "Code": "K21.9",
+                "DxInfo": null,
+                "POA": null
+            },
+            {
+                "Type": "Secondary",
+                "Code": "M76.32",
+                "DxInfo": null,
+                "POA": null
+            },
+            {
+                "Type": "Secondary",
+                "Code": "M76.31",
+                "DxInfo": null,
+                "POA": null
+            }
+        ],
+        "Activity": [
+            {
+                "idCaller": null,
+                "ID": "1309193||1",
+                "Start": "04/07/2026 11:45",
+                "Type": 8,
+                "Code": "11",
+                "Quantity": 1.0,
+                "Net": 0.0,
+                "Clinician": "DHA-P-0036966",
+                "orderingClinician": null,
+                "PriorAuthorizationID": "",
+                "List": 0.0,
+                "Gross": 0.0,
+                "PatientShare": 0.0,
+                "PaymentAmount": 0.0,
+                "DenialCode": null,
+                "VAT": null,
+                "VATPercent": null,
+                "Observation": null,
+                "Status": null
+            },
+            {
+                "idCaller": null,
+                "ID": "1309193||2",
+                "Start": "04/07/2026 13:26",
+                "Type": 3,
+                "Code": "73562",
+                "Quantity": 2.0,
+                "Net": 0.0,
+                "Clinician": "DHA-P-0036966",
+                "orderingClinician": null,
+                "PriorAuthorizationID": "",
+                "List": 0.0,
+                "Gross": 0.0,
+                "PatientShare": 0.0,
+                "PaymentAmount": 0.0,
+                "DenialCode": null,
+                "VAT": null,
+                "VATPercent": null,
+                "Observation": null,
+                "Status": null
+            },
+            {
+                "idCaller": null,
+                "ID": "1309193||3",
+                "Start": "04/07/2026 13:26",
+                "Type": 3,
+                "Code": "77073",
+                "Quantity": 1.0,
+                "Net": 0.0,
+                "Clinician": "DHA-P-0036966",
+                "orderingClinician": null,
+                "PriorAuthorizationID": "",
+                "List": 0.0,
+                "Gross": 0.0,
+                "PatientShare": 0.0,
+                "PaymentAmount": 0.0,
+                "DenialCode": null,
+                "VAT": null,
+                "VATPercent": null,
+                "Observation": null,
+                "Status": null
+            },
+            {
+                "idCaller": null,
+                "ID": "1309193||7",
+                "Start": "04/07/2026 13:49",
+                "Type": 3,
+                "Code": "73721",
+                "Quantity": 1.0,
+                "Net": 0.0,
+                "Clinician": "DHA-P-0036966",
+                "orderingClinician": null,
+                "PriorAuthorizationID": "",
+                "List": 0.0,
+                "Gross": 0.0,
+                "PatientShare": 0.0,
+                "PaymentAmount": 0.0,
+                "DenialCode": null,
+                "VAT": null,
+                "VATPercent": null,
+                "Observation": null,
+                "Status": null
+            }
+        ],
+        "Resubmission": null,
+        "Contract": null,
+        "Patient": {
+            "GENDER_ID": "0",
+            "EMIRATES_ID": "784-1986-8303096-3",
+            "PASSPORT_ID": "",
+            "DATE_OF_BIRTH": "25/11/1986",
+            "NATIONALITY": "EGY",
+            "MARTIAL_STATUS": null,
+            "Religion": null,
+            "EMIRATE_TYPES": 3,
+            "PatientInsurance": {
+                "MemberID": null,
+                "ReceiverID": null,
+                "PACKAGE_NAME": "",
+                "NetworkName": "",
+                "PlanName": "SUKOON - IND - STRD - SIGNATURE - SUKOON INSURANCE",
+                "START_DATE": "01/06/2025 00:00",
+                "END_DATE": "",
+                "CoverageClass": null
+            }
+        },
+        "XClaim": null,
+        "FClaim": null,
+        "SupportingInfo": null,
+        "VisitNo": null
+    }
+}
+ 

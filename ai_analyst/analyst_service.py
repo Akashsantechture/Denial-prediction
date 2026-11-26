@@ -1,9 +1,9 @@
 import json
+import traceback
 from typing import Any, Dict, Optional
 
 from .session_manager import SessionManager
-from .llm_reasoner import LLMReasoner
-from . import thynk_lookup
+from .llm_reasoner    import LLMReasoner
 
 
 class AnalystService:
@@ -41,37 +41,26 @@ class AnalystService:
             or claim_intelligence.get("claim_id")
         )
 
-        # ── Live Thynk API → fallback to static lookup ───────
+        # ── Live Thynk API — no static lookup fallback ───────
         thynk_data = None
         try:
             from . import thynk_client
             thynk_data = thynk_client.validate(claim_intelligence, region=region)
             if thynk_data:
-                print(f"[ThynkClient] Live API returned {thynk_data['summary']['total']} rules for claim {claim_id}")
+                print(
+                    f"[ThynkClient] Live API: {thynk_data['summary']['total']} rules "
+                    f"(CRITICAL={thynk_data['summary']['critical']} "
+                    f"SEVERE={thynk_data['summary']['severe']} "
+                    f"WARNING={thynk_data['summary']['warning']})"
+                )
         except Exception as exc:
-            print(f"[ThynkClient] Live call failed: {exc}")
+            print(f"[ThynkClient] Live call failed silently: {exc}")
 
-        # Static JSON fallback
-        if thynk_data is None:
-            thynk_data = thynk_lookup.find(str(claim_id), region=region)
-
+        claim_intelligence = dict(claim_intelligence)
         if thynk_data:
-            print(
-                f"[ThynkLookup] Enriching session for claim {claim_id} — "
-                f"{thynk_data['summary']['total']} validation items "
-                f"(CRITICAL={thynk_data['summary']['critical']} "
-                f"SEVERE={thynk_data['summary']['severe']} "
-                f"WARNING={thynk_data['summary']['warning']} "
-                f"INFO={thynk_data['summary']['info']})"
-            )
-            claim_intelligence = dict(claim_intelligence)
             claim_intelligence["thynk_validation"] = thynk_data
         else:
-            print(
-                f"[ThynkLookup] No Thynk data for claim {claim_id} — "
-                "session will use model evidence only."
-            )
-            claim_intelligence = dict(claim_intelligence)
+            print(f"[ThynkClient] No Thynk data for claim {claim_id} — session will use model evidence only.")
             claim_intelligence["thynk_validation"] = None
 
         # Create session

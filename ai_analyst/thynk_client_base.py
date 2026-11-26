@@ -130,9 +130,10 @@ class ThynkClient:
                 log.warning("THYNK transport error region=%s type=%s", region, type(exc).__name__)
                 return self._error(region, claim_id, "transport_error", str(exc))
 
-            # Retry once on HTTP 401 only. Application code -2002 is returned
-            # to caller for diagnosis; provider-specific retry behavior must be confirmed.
-            if response.status_code == 401 and attempt == 0:
+            # Retry once on HTTP 401 (expired token) or 400 (KSA transient auth issue)
+            if response.status_code in (400, 401) and attempt == 0:
+                log.info("THYNK HTTP %d region=%s — clearing token and retrying once.",
+                         response.status_code, region)
                 self.tokens.pop((region, cfg["base_url"]), None)
                 continue
 
