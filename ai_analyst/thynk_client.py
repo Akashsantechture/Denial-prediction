@@ -31,29 +31,30 @@ from .thynk_lookup import _normalise, _SEVERITY_ORDER
 
 logger = logging.getLogger(__name__)
 
-# Singleton client — shared across requests (token cache is thread-safe)
-_client: Optional[ThynkClient] = None
+# Per-region client instances — separate token caches, no cross-region interference
+_clients: Dict[str, Any] = {}
+_clients_lock = __import__('threading').Lock()
 
 
-def _get_client() -> ThynkClient:
-    global _client
-    if _client is None:
-        _client = ThynkClient(timeout=30, refresh_buffer_seconds=600)
-    return _client
+def _get_client(region: str) -> ThynkClient:
+    with _clients_lock:
+        if region not in _clients:
+            _clients[region] = ThynkClient(timeout=30, refresh_buffer_seconds=600)
+        return _clients[region]
 
 
 def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dict[str, Any]:
     """
     Map internal claim intelligence to the Thynk API payload format.
-
-    UAE schema confirmed from real Postman test:
-      Header.ReceiverID, Claim.EpisodeID, Claim.ProviderID, Claim.PayerID,
-      Claim.MemberID, Claim.Encounter (object), Claim.Diagnosis[], Claim.Activity[]
     """
     claim = claim_intelligence.get("claim", claim_intelligence)
 
     line_items = claim.get("activities") or claim.get("services") or []
     claim_id   = str(claim.get("claim_id") or "")
+
+    print(f"[ThynkPayload] region={region} claim_id={claim_id} line_items={len(line_items)}")
+    if line_items:
+        print(f"[ThynkPayload] first item keys={list(line_items[0].keys())}")
 
     from datetime import datetime as _dt
     _now = _dt.now().strftime("%d/%m/%Y %H:%M")
@@ -121,7 +122,7 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
                 "episodeId":    claim_id,
                 "memberId":     claim.get("member_id") or "UNSPECIFIED",
                 "payerId":      claim.get("payer_id") or "UNSPECIFIED",
-                "providerId":   claim.get("provider_id") or claim.get("receiver_id") or "UNSPECIFIED",
+                "providerId":   claim.get("provider_id") or "UNSPECIFIED",
                 "gross":        float(claim.get("claim_gross") or 0.0),
                 "patientShare": 0.0,
                 "net":          float(claim.get("claim_net") or 0.0),
@@ -289,6 +290,7 @@ def _convert_to_analyst_format(
     if client_result.get("status") not in ("success",):
         err = client_result.get("error", {})
         print(f"[ThynkClient] _convert got status={client_result.get('status')} http={client_result.get('http_status')} err={err}")
+        print(f"[ThynkClient] raw_response={client_result.get('raw_response')}")
         logger.warning(
             "[ThynkClient] API returned status=%s error=%s",
             client_result.get("status"), err
@@ -345,9 +347,6 @@ def validate(
     region = region.lower()
     print(f"[ThynkClient] validate() called: region={region}")
 
-    # Reload env to ensure credentials are available (safe to call multiple times)
-    load_dotenv(dotenv_path=_BASE_DIR / ".env", override=True)
-
     # Check credentials are configured — skip API call if not
     cred_key = "THYNK_UAE_COMPANY_KEY" if region == "uae" else "THYNK_KSA_COMPANY_KEY"
     cred_val = os.getenv(cred_key)
@@ -363,7 +362,9 @@ def validate(
 
     try:
         payload = _build_thynk_payload(claim_intelligence, region)
-        client  = _get_client()
+        import json as _j
+        print(f"[ThynkClient] payload_preview={_j.dumps(payload, default=str)[:800]}")
+        client  = _get_client(region)
 
         logger.info(
             "[ThynkClient] Calling live Thynk API for claim %s (region: %s)",

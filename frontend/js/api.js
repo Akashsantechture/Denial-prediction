@@ -187,6 +187,8 @@ const API = (() => {
       payer_id:               payload.payer_id              || 'Unknown',
       receiver_id:            payload.receiver_id           || 'Unknown',
       policy_name:            payload.policy_name           || 'Unknown',
+      provider_id:            payload.provider_id           || null,
+      member_id:              payload.member_id             || null,
       primary_diagnosis_code: payload.primary_diagnosis_code || '',
       services:               (payload.services || []).map(s => ({
         service_code:     s.service_code,

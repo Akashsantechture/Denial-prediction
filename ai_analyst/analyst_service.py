@@ -41,20 +41,60 @@ class AnalystService:
             or claim_intelligence.get("claim_id")
         )
 
-        # ── Live Thynk API — no static lookup fallback ───────
-        thynk_data = None
-        try:
-            from . import thynk_client
-            thynk_data = thynk_client.validate(claim_intelligence, region=region)
-            if thynk_data:
-                print(
-                    f"[ThynkClient] Live API: {thynk_data['summary']['total']} rules "
-                    f"(CRITICAL={thynk_data['summary']['critical']} "
-                    f"SEVERE={thynk_data['summary']['severe']} "
-                    f"WARNING={thynk_data['summary']['warning']})"
-                )
-        except Exception as exc:
-            print(f"[ThynkClient] Live call failed silently: {exc}")
+        # ── Run Thynk API + RAG retrieval in parallel ─────────
+        # Thynk takes 5-15s. By running it concurrently with session
+        # creation prep, the user sees results faster.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        thynk_data      = None
+        retrieved_rules = None
+
+        def _fetch_thynk():
+            try:
+                from . import thynk_client
+                result = thynk_client.validate(claim_intelligence, region=region)
+                if result:
+                    print(
+                        f"[ThynkClient] Live API: {result['summary']['total']} rules "
+                        f"(CRITICAL={result['summary']['critical']} "
+                        f"SEVERE={result['summary']['severe']} "
+                        f"WARNING={result['summary']['warning']})"
+                    )
+                return result
+            except Exception as exc:
+                print(f"[ThynkClient] Live call failed silently: {exc}")
+                return None
+
+        def _fetch_rag():
+            if self.retriever is None:
+                return None
+            try:
+                from .rag.retriever import Retriever
+                region_retriever = Retriever(region=region)
+                query_parts = []
+                activities = claim_intelligence.get("prediction", {}).get("activity_predictions", [])
+                denied = [a["activity_code"] for a in activities if a.get("predicted_denial")]
+                if denied:
+                    query_parts.append(f"Denied activities: {', '.join(denied)}")
+                claim = claim_intelligence.get("claim", {})
+                dx = claim.get("primary_diagnosis_code", "")
+                if dx:
+                    query_parts.append(f"Primary diagnosis: {dx}")
+                query_text = " | ".join(query_parts) if query_parts else "Claim overview and compliance"
+                rules = region_retriever.query(query_text, top_k=8)
+                if rules:
+                    print(f"[InitialSummary] RAG retrieved rules for region {region.upper()}")
+                return rules
+            except Exception as exc:
+                print(f"[RAG] Retrieval failed silently: {exc}")
+                return None
+
+        # Fire both in parallel — whichever finishes first doesn't block the other
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            future_thynk = executor.submit(_fetch_thynk)
+            future_rag   = executor.submit(_fetch_rag)
+            thynk_data      = future_thynk.result()
+            retrieved_rules = future_rag.result()
 
         claim_intelligence = dict(claim_intelligence)
         if thynk_data:
@@ -74,44 +114,9 @@ class AnalystService:
             return session_id, None
 
         initial_summary = None
-        rag_used        = False
+        rag_used = retrieved_rules is not None
 
         try:
-            retrieved_rules = None
-            if self.retriever is not None:
-                from .rag.retriever import Retriever
-                region_retriever = Retriever(region=region)
-
-                query_parts = []
-
-                activities = claim_intelligence.get("prediction", {}).get("activity_predictions", [])
-                denied = [a["activity_code"] for a in activities if a.get("predicted_denial")]
-                if denied:
-                    query_parts.append(f"Denied activities: {', '.join(denied)}")
-
-                claim = claim_intelligence.get("claim", {})
-                dx = claim.get("primary_diagnosis_code", "")
-                if dx:
-                    query_parts.append(f"Primary diagnosis: {dx}")
-
-                if thynk_data and thynk_data.get("found"):
-                    summary = thynk_data.get("summary", {})
-                    if summary.get("critical", 0):
-                        query_parts.append("CRITICAL compliance issues")
-                    if summary.get("severe", 0):
-                        query_parts.append("SEVERE medical necessity issues")
-                    for item in thynk_data.get("all", [])[:3]:
-                        msg = item.get("shortMessage", "")
-                        if msg:
-                            query_parts.append(msg)
-
-                query_text = " | ".join(query_parts) if query_parts else "Claim overview and compliance"
-                retrieved_rules = region_retriever.query(query_text, top_k=8)
-                rag_used = retrieved_rules is not None
-
-                if rag_used:
-                    print(f"[InitialSummary] RAG retrieved rules for session {session_id} (region: {region.upper()})")
-
             initial_summary = self.llm_reasoner.generate_initial_summary(
                 claim_intelligence=claim_intelligence,
                 retrieved_rules=retrieved_rules,

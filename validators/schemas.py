@@ -111,6 +111,14 @@ class KSAClaimRequest(BaseModel):
     receiver_id:          str
     policy_name:          str      # reason model: yes, score model: no
 
+    # Thynk-only fields (Optional — improve Thynk validation quality)
+    provider_id:      Optional[str] = None   # KSA facility/provider license code
+    member_id:        Optional[str] = None
+    date_of_birth:    Optional[str] = None   # "DD/MM/YYYY HH:MM"
+    patient_id:       Optional[str] = None
+    encounter_start:  Optional[str] = None   # "DD/MM/YYYY HH:MM"
+    encounter_end:    Optional[str] = None
+
     # Financial — UI only, not fed to models
     claim_gross: Optional[float] = None
     claim_net:   Optional[float] = None

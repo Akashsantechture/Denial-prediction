@@ -251,6 +251,8 @@ ${drivers}`;
         payer_id:               _payload?.payer_id,
         receiver_id:            _payload?.receiver_id,
         network:                _payload?.network,
+        provider_id:            _payload?.provider_id  ?? null,
+        member_id:              _payload?.member_id    ?? null,
         activities:             _acts(),
       },
       prediction: {
