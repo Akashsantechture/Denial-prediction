@@ -1,0 +1,162 @@
+[
+{
+  "rule_id": "J821.08",
+  "rule_name": "Crosswalk_Metformin_MNEC",
+  "package_name": "mnec_crosswalk",
+  "rule_level": "Activity",
+  "severity": "SEVERE",
+
+  "rule_description": "Metformin medical necessity validation",
+
+  "conditions": {
+    "logical_operator": "AND",
+    "groups": [
+      {
+        "condition_id": "C01",
+        "category": "Execution Configuration",
+        "source": "ControlRank",
+        "expression": "type == iSEVERE OR type < 0; rank < 0 OR rank == 3",
+        "natural_language": "The configured rule control rank must permit execution for severe severity and rank 3, or a negative rank."
+      },
+      {
+        "condition_id": "C02",
+        "category": "Execution Context",
+        "source": "Context",
+        "operator": "IN",
+        "value": [
+          "Coding",
+          "Auditing",
+          "Billing",
+          "Submission",
+          "Physician"
+        ],
+        "natural_language": "The rule executes in Coding, Auditing, Billing, Submission or Physician context."
+      },
+      {
+        "condition_id": "C03",
+        "category": "Claim",
+        "source": "Claim",
+        "field": "providerID",
+        "operator": "EXISTS",
+        "natural_language": "A claim with a provider identifier must exist."
+      },
+      {
+        "condition_id": "C04",
+        "category": "Encounter",
+        "source": "Encounter",
+        "field": "type",
+        "operator": "OR",
+        "value": [
+          {
+            "operator": "<",
+            "value": 3
+          },
+          {
+            "operator": ">",
+            "value": 6
+          }
+        ],
+        "natural_language": "The encounter type must be below 3 or above 6."
+      },
+      {
+        "condition_id": "C05",
+        "category": "Facility",
+        "source": "Facility",
+        "field": "license",
+        "operator": "EQUALS",
+        "comparison_field": "Claim.providerID",
+        "natural_language": "The facility license must match the claim provider identifier."
+      },
+      {
+        "condition_id": "C06",
+        "category": "Activity",
+        "source": "Activity",
+        "field": "type",
+        "operator": "EQUALS",
+        "value": "TRADE_DRUG",
+        "additional_condition": {
+          "field": "net",
+          "operator": ">",
+          "value": 0
+        },
+        "natural_language": "The billed activity must be a trade drug with a positive net amount."
+      },
+      {
+        "condition_id": "C07",
+        "category": "Drug Crosswalk",
+        "source": "CodeGroup",
+        "operator": "REGULATOR_DEPENDENT_MEMBERSHIP",
+        "branches": [
+          {
+            "group": "Metformin_HAAD_Drug",
+            "regulator": 1
+          },
+          {
+            "group": "Metformin_DHA_Drug",
+            "regulator": 2
+          }
+        ],
+        "natural_language": "The billed drug code must belong to the HAAD Metformin drug group when the facility regulator is 1, or the DHA Metformin drug group when the regulator is 2."
+      },
+      {
+        "condition_id": "C08",
+        "category": "Diagnosis Crosswalk",
+        "source": "CodeGroup",
+        "group": "Metformin_ICD10",
+        "operator": "NOT_CONTAINS_ANY",
+        "comparison_source": "Claim.diagnosis",
+        "natural_language": "None of the claim diagnosis codes must match the Metformin ICD-10 reference group."
+      }
+    ]
+  },
+
+  "condition_summary": "A positive-net trade drug activity belongs to the regulator-specific Metformin drug group, but none of the claim diagnoses match the Metformin ICD-10 group.",
+
+  "trigger_explanation": "The rule triggers when all execution, claim, encounter, facility, activity and drug crosswalk conditions are satisfied, and no claim diagnosis matches the Metformin ICD-10 reference group.",
+
+  "outcome": {
+    "target": "Activity",
+    "severity": "SEVERE",
+    "short_message": "Metformin billed is not medically necessary.",
+    "long_message": "Metformin is covered for DM, PCOD, premature puberty & obesity. Please provide codes related to these conditions as per documentation."
+  },
+
+  "dependencies": {
+    "code_groups": [
+      "Metformin_HAAD_Drug",
+      "Metformin_DHA_Drug",
+      "Metformin_ICD10"
+    ],
+    "external_data_required": true
+  },
+
+  "source": {
+    "file": "mnec_crosswalk",
+    "dialect": "mvel",
+    "original_drl_preserved": true
+  }
+}
+
+]
+---------------------another simpler version---------------------
+{
+  "rule_id": "J821.08",
+  "rule_name": "Crosswalk_Metformin_MNEC",
+  "package_name": "mnec_crosswalk",
+  "rule_level": "Activity",
+  "severity": "SEVERE",
+
+  "business_category": "Medical Necessity",
+
+  "short_message": "Metformin billed is not medically necessary.",
+
+  "long_message": "Metformin is covered for DM, PCOD, premature puberty and obesity.",
+
+  "conditions": "The billed Metformin drug must belong to the appropriate regulator-specific drug group. At least one claim diagnosis must match the Metformin ICD-10 crosswalk. If no matching diagnosis exists, the rule triggers.",
+
+  "dependencies": [
+    "Metformin_HAAD_Drug",
+    "Metformin_DHA_Drug",
+    "Metformin_ICD10"
+  ]
+}

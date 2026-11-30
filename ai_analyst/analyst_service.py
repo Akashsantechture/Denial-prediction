@@ -12,7 +12,7 @@ class AnalystService:
         self,
         session_manager: SessionManager,
         llm_reasoner: LLMReasoner,
-        retriever=None,          # rag.retriever.Retriever — optional
+        retriever=None,          # rag.retriever.Retriever - optional
     ):
 
         self.session_manager = session_manager
@@ -41,7 +41,7 @@ class AnalystService:
             or claim_intelligence.get("claim_id")
         )
 
-        # ── Run Thynk API + RAG retrieval in parallel ─────────
+        # -- Run Thynk API + RAG retrieval in parallel ------------
         # Thynk takes 5-15s. By running it concurrently with session
         # creation prep, the user sees results faster.
         from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -69,21 +69,95 @@ class AnalystService:
             if self.retriever is None:
                 return None
             try:
-                from .rag.retriever import Retriever
+                from .rag.retriever import Retriever, _SHAP_FEATURE_LABELS
                 region_retriever = Retriever(region=region)
                 query_parts = []
+
+                # -- Layer 2: Activity codes ----------------------
                 activities = claim_intelligence.get("prediction", {}).get("activity_predictions", [])
-                denied = [a["activity_code"] for a in activities if a.get("predicted_denial")]
+                denied = [
+                    a["activity_code"]
+                    for a in activities
+                    if a.get("predicted_denial") and a.get("activity_code")
+                ]
                 if denied:
                     query_parts.append(f"Denied activities: {', '.join(denied)}")
+
+                all_codes = [a["activity_code"] for a in activities if a.get("activity_code")]
+                non_denied = [c for c in all_codes if c not in denied]
+                if non_denied:
+                    query_parts.append(f"Other billed codes: {', '.join(non_denied)}")
+
+                # -- Layer 3: Diagnosis codes ----------------------
                 claim = claim_intelligence.get("claim", {})
                 dx = claim.get("primary_diagnosis_code", "")
                 if dx:
                     query_parts.append(f"Primary diagnosis: {dx}")
+
+                sec_dx_seen: set = set()
+                sec_dx_list: list = []
+                for act_data in claim.get("activities", []):
+                    for diag in act_data.get("diagnoses", []):
+                        code = diag.get("diagnosis_code", "")
+                        dtype = (diag.get("diagnosis_type") or "").lower()
+                        if code and code != dx and code not in sec_dx_seen and dtype != "principal":
+                            sec_dx_seen.add(code)
+                            sec_dx_list.append(code)
+                if sec_dx_list:
+                    query_parts.append(f"Secondary diagnoses: {', '.join(sec_dx_list[:6])}")
+
+                # -- Layer 4: ICD clinical category ---------------
+                icd_category = claim.get("icd_category", "")
+                if icd_category and icd_category not in ("Unknown", ""):
+                    query_parts.append(f"Clinical category: {icd_category}")
+
+                # -- Layer 5: Predicted denial reason labels -------
+                reason_labels: list = []
+                for act in activities:
+                    if act.get("predicted_denial") and act.get("predicted_denial_reason"):
+                        label = act["predicted_denial_reason"]
+                        if label and label not in reason_labels:
+                            reason_labels.append(label)
+                if reason_labels:
+                    query_parts.append(f"Predicted denial reasons: {', '.join(reason_labels)}")
+
+                # -- Layer 7: SHAP drivers -------------------------
+                # Note: Thynk runs in parallel here so its result is not yet
+                # available. SHAP drivers are therefore the primary enrichment
+                # signal alongside activity and diagnosis codes.
+                shap_contribs = claim_intelligence.get("top_shap_contributions", [])
+                denial_drivers = [d for d in shap_contribs if d.get("shap_value", 0) > 0]
+                if denial_drivers:
+                    top_labels = []
+                    for driver in denial_drivers[:3]:
+                        feature = driver.get("feature", "")
+                        label = _SHAP_FEATURE_LABELS.get(feature, feature.replace("_", " "))
+                        if label:
+                            top_labels.append(label)
+                    if top_labels:
+                        query_parts.append(f"Model risk factors: {', '.join(top_labels)}")
+
+                    # If nothing else is specific, escalate SHAP to give RAG real signal
+                    if not denied and not dx:
+                        extended = []
+                        for driver in denial_drivers[:5]:
+                            feature = driver.get("feature", "")
+                            label = _SHAP_FEATURE_LABELS.get(feature, feature.replace("_", " "))
+                            val = driver.get("shap_value", 0)
+                            if label:
+                                extended.append(f"{label} (impact {val:+.3f})")
+                        if extended:
+                            query_parts.append(
+                                "Top denial risk drivers: " + "; ".join(extended)
+                            )
+
                 query_text = " | ".join(query_parts) if query_parts else "Claim overview and compliance"
+                print(f"[RAG] Initial query ({region.upper()}): {query_text[:120]}...")
                 rules = region_retriever.query(query_text, top_k=8)
                 if rules:
                     print(f"[InitialSummary] RAG retrieved rules for region {region.upper()}")
+                else:
+                    print(f"[RAG] No rules above threshold for initial session ({region.upper()}).")
                 return rules
             except Exception as exc:
                 print(f"[RAG] Retrieval failed silently: {exc}")
@@ -100,7 +174,7 @@ class AnalystService:
         if thynk_data:
             claim_intelligence["thynk_validation"] = thynk_data
         else:
-            print(f"[ThynkClient] No Thynk data for claim {claim_id} — session will use model evidence only.")
+            print(f"[ThynkClient] No Thynk data for claim {claim_id} - session will use model evidence only.")
             claim_intelligence["thynk_validation"] = None
 
         # Create session
@@ -157,7 +231,7 @@ class AnalystService:
 
         claim_intelligence = self.session_manager.get_claim_intelligence(session_id)
 
-        # ── Always retrieve relevant rules from knowledge base ──
+        # -- Always retrieve relevant rules from knowledge base --
         retrieved_rules: Optional[str] = None
         rag_used = False
 
@@ -169,6 +243,7 @@ class AnalystService:
                     user_message=user_message,
                     claim_intelligence=claim_intelligence,
                 )
+                print(f"[RAG] Chat query ({region.upper()}): {query_text[:120]}...")
                 retrieved_rules = region_retriever.query(query_text, top_k=4)
                 if retrieved_rules:
                     rag_used = True
@@ -179,7 +254,7 @@ class AnalystService:
                 print(f"[RAG] Retrieval failed silently: {exc}")
                 retrieved_rules = None
 
-        # ── Store user message ────────────────────────────────
+        # -- Store user message ----------------------------------
         self.session_manager.add_message(
             session_id=session_id,
             role="user",
@@ -189,7 +264,7 @@ class AnalystService:
         conversation = self.session_manager.get_messages(session_id)
 
         print("\n" + "=" * 80)
-        print("ANALYST SERVICE → LLM")
+        print("ANALYST SERVICE -> LLM")
         print("=" * 80)
         print("\nSESSION:")
         print(session_id)

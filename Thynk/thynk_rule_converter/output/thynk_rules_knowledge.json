@@ -1,0 +1,1623 @@
+{
+  "source": "THYNK Drools DRL packages",
+  "total_rules": 20,
+  "rules": [
+    {
+      "rule_id": "J933.02",
+      "rule_name": "J933.02_Detect_ClaimType_Dental_ICD",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "This rule identifies claims that do not yet have a claim type assigned and have at least one diagnosis code belonging to the 'Dental ICD-10' code group, then assigns 'Dental' as one of the claim types.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context fact",
+            "expression": "exists(Context(name==Context.Analyzing))",
+            "natural_language": "A `Context` fact with the name 'Analyzing' must exist."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Attributes",
+            "source": "Claim fact ($c)",
+            "expression": "claimType==null || claimType.size()<=0",
+            "natural_language": "There is a `Claim` (`$c`) whose `claimType` is either null or an empty collection."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Diagnosis",
+            "source": "Diagnosis fact from $c.diagnosis",
+            "expression": "Diagnosis($dcode:code) from $c.diagnosis",
+            "natural_language": "The `Claim` (`$c`) has at least one `Diagnosis` from which a diagnosis code (`$dcode`) can be extracted."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Code Group Membership",
+            "source": "CodeGroup fact",
+            "expression": "exists(CodeGroup(name==\"Dental ICD-10\",containsCode($dcode)))",
+            "natural_language": "A `CodeGroup` named 'Dental ICD-10' must exist and contain the diagnosis code (`$dcode`) found in the claim."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if the system is in the 'Analyzing' context, a claim exists without an assigned claim type, and that claim has at least one diagnosis code that is part of the 'Dental ICD-10' code group.",
+      "trigger_explanation": "This rule triggers when the 'Analyzing' context is active AND a claim has no claim type assigned AND at least one of its diagnosis codes is found within the 'Dental ICD-10' code group.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "Dental ICD-10"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Severity is 'Unknown' because the rule adds a classification (ClaimType.Dental) rather than an outcome with an explicit severity level.",
+          "Short and long messages are null because no static message is defined in the THEN block; the rule performs a data modification."
+        ]
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J933.02_Detect_ClaimType_Dental_ICD'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\tDiagnosis($dcode:code)  from  $c.diagnosis\n\texists(CodeGroup(name==\"Dental ICD-10\",containsCode($dcode)))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Dental));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J933.01",
+      "rule_name": "J933.01_Detect_ClaimType_Dental_CPT",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "INFO",
+      "rule_description": "This rule identifies claims that contain dental activities and assigns them the 'Dental' claim type.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Analyzing))",
+            "natural_language": "A Context fact with the name 'Analyzing' must exist."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "claimType==null || claimType.size()<=0",
+            "natural_language": "The Claim's claimType field is either null or an empty collection."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "type==CodeType.DENTAL && code != null",
+            "natural_language": "There exists an Activity where its type is 'DENTAL' and its code is not null."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if the system is in the 'Analyzing' context, the Claim currently has no claim types assigned, and there is at least one Activity associated with the Claim that has a DENTAL code type and a non-null code.",
+      "trigger_explanation": "This rule triggers when the system is in the 'Analyzing' context AND the current Claim has no existing claim types AND there is an an Activity with a DENTAL code type and a non-null code.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "INFO",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": [
+          "Context.Analyzing",
+          "CodeType.DENTAL",
+          "ClaimType.Dental"
+        ]
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J933.01_Detect_ClaimType_Dental_CPT'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\t$a:Activity(type==CodeType.DENTAL,$code:code,code !=null)\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Dental));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J931.01",
+      "rule_name": "J931.01_Detect_ClaimType_Maternity_CPT",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "Classifies a claim as Maternity if it contains CPT codes within specific ranges and has no existing claim type.",
+      "conditions": {
+        "logical_operator": "MIXED",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.Analyzing",
+            "natural_language": "The system context is 'Analyzing'."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "claimType==null || (claimType!=null && claimType.size()<=0)",
+            "natural_language": "A Claim exists where its claim type is null or its claim type list is empty."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "code != null,type==CodeType.CPT, ((code.compareToIgnoreCase(\"59000\")>=0 && code.compareToIgnoreCase(\"59899\")<=0)||(code.compareToIgnoreCase(\"76801\")>=0 && code.compareToIgnoreCase(\"76828\")<=0))",
+            "natural_language": "An Activity exists with a non-null code, of type CPT, and its code falls within the range '59000' to '59899' (inclusive, case-insensitive) OR within the range '76801' to '76828' (inclusive, case-insensitive)."
+          }
+        ]
+      },
+      "condition_summary": "The rule identifies claims for maternity classification when the system is in 'Analyzing' context, the claim has no existing claim type, and an associated activity uses a CPT code from predefined maternity-related ranges.",
+      "trigger_explanation": "This rule fires when the system is in the 'Analyzing' context AND a Claim has no claim type assigned (either null or empty) AND an Activity associated with that Claim has a non-null CPT code AND that CPT code is between '59000' and '59899' (inclusive, case-insensitive) OR between '76801' and '76828' (inclusive, case-insensitive).",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J931.01_Detect_ClaimType_Maternity_CPT'\ndialect 'mvel'\nsalience 5000\nwhen\nexists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || (claimType!=null && claimType.size()<=0))\n\t$a:Activity(code != null,type==CodeType.CPT,\n\t(code.compareToIgnoreCase(\"59000\")>=0 && code.compareToIgnoreCase(\"59899\")<=0)||\n\t(code.compareToIgnoreCase(\"76801\")>=0 && code.compareToIgnoreCase(\"76828\")<=0))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Maternity));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J931.02",
+      "rule_name": "J931.02_Detect_ClaimType_Maternity_ICD",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "Detects if a claim should be classified as Maternity based on the presence of specific ICD-10 diagnosis codes from the 'Antenatal-Screening ICD_10' CodeGroup, provided the claim's type is not already set and the system is in 'Analyzing' context.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name == Context.Analyzing",
+            "natural_language": "A Context fact must exist where its 'name' property is equal to 'Analyzing'."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "claimType == null || claimType.size() <= 0",
+            "natural_language": "The Claim's 'claimType' property is null or contains no entries."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Diagnosis Data",
+            "source": "Diagnosis from Claim",
+            "expression": "Diagnosis($dcode:code) from $c.diagnosis",
+            "natural_language": "There is at least one Diagnosis associated with the Claim, and its 'code' is captured."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name == \"Antenatal-Screening ICD_10\" && containsCode($dcode)",
+            "natural_language": "A CodeGroup fact must exist where its 'name' property is 'Antenatal-Screening ICD_10' AND it contains the diagnosis code ($dcode) found in the Claim's diagnosis."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if the system is in 'Analyzing' context, the claim's type is not yet set, and at least one of its diagnoses belongs to the 'Antenatal-Screening ICD_10' code group.",
+      "trigger_explanation": "This rule triggers when the system is in the 'Analyzing' context AND the current Claim has no existing claim types AND at least one of its associated diagnoses has a code that is present in the 'Antenatal-Screening ICD_10' CodeGroup.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "Antenatal-Screening ICD_10"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J931.02_Detect_ClaimType_Maternity_ICD'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\t$diag:Diagnosis($dcode:code)from  $c.diagnosis\n\texists(CodeGroup(name==\"Antenatal-Screening ICD_10\",containsCode($dcode)))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Maternity));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1691.01",
+      "rule_name": "J1691.01_Facility_Network_Map",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "This rule maps the network name for a patient's insurance based on claim, patient, and facility network map details, updating the claim with the new network name.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE || type<0 AND rank<0 || rank==3",
+            "natural_language": "A ControlRank fact must exist where its type is 'Severity.iSEVERE' or less than 0, AND its rank is less than 0 or equal to 3."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.Analyzing",
+            "natural_language": "A Context fact must exist where its name is 'Context.Analyzing'."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID != null",
+            "natural_language": "A Header fact must exist, and its 'receiverID' must not be null."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Details",
+            "source": "Claim",
+            "expression": "patient != null AND providerID == \"DHA-F-0000035\"",
+            "natural_language": "A Claim fact must exist, its 'patient' field must not be null, and its 'providerID' must be 'DHA-F-0000035'."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Patient Details",
+            "source": "Patient (from Claim)",
+            "expression": "patientInsurance != null",
+            "natural_language": "The Patient associated with the Claim must have a non-null 'patientInsurance'."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Patient Insurance",
+            "source": "PatientInsurance (from Patient)",
+            "expression": "networkName != null",
+            "natural_language": "The PatientInsurance associated with the Patient must have a non-null 'networkName'."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Facility Network Mapping",
+            "source": "STTFacilityNetworkMap",
+            "expression": "networkCode == $networkName AND receiverID == $rec AND (payerID == null OR (payerID != null AND payerID == $payer)) AND providerID == $providerID",
+            "natural_language": "An STTFacilityNetworkMap fact must exist where its 'networkCode' matches the PatientInsurance's 'networkName', its 'receiverID' matches the Header's 'receiverID', its 'providerID' matches the Claim's 'providerID', AND its 'payerID' is null OR its 'payerID' is not null and matches the Claim's 'payerID'."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical controls are met, a Header with a receiver ID exists, a Claim with a patient and a specific provider ID exists, the Claim's patient has patient insurance with a network name, and a matching STTFacilityNetworkMap entry is found based on network name, receiver ID, payer ID (optional), and provider ID.",
+      "trigger_explanation": "The rule fires when all of the following conditions are met: (1) a ControlRank fact exists with a type of 'Severity.iSEVERE' or less than 0, AND a rank less than 0 or equal to 3; AND (2) a Context fact exists with the name 'Context.Analyzing'; AND (3) a Header fact exists with a non-null 'receiverID'; AND (4) a Claim fact exists with a non-null 'patient' and a 'providerID' of 'DHA-F-0000035'; AND (5) the Patient associated with the Claim has non-null 'patientInsurance'; AND (6) the PatientInsurance associated with the Patient has a non-null 'networkName'; AND (7) an STTFacilityNetworkMap fact exists where its 'networkCode' matches the PatientInsurance's 'networkName', its 'receiverID' matches the Header's 'receiverID', its 'providerID' matches the Claim's 'providerID', AND its 'payerID' is either null OR its 'payerID' is not null and matches the Claim's 'payerID'.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": true,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Severity is not explicitly defined in the THEN block; it's a data modification rule.",
+          "Outcome messages are not statically available."
+        ]
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1691.01_Facility_Network_Map'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE|| type<0, rank<0 || rank==3))\nexists(Context(name==Context.Analyzing ))\n\tHeader($rec:receiverID,receiverID!=null)\t \n\t$c:Claim(patient!=null,$payer:payerID,  $providerID :providerID   ,providerID==\"DHA-F-0000035\"    )\n\t$p:Patient(patientInsurance!=null) from $c.patient\n        $pi:PatientInsurance( networkName !=null,$networkName:networkName)from $p.patientInsurance\n\tSTTFacilityNetworkMap($nn:networkName,networkCode==$networkName,$STTNetworkName:STTNetworkName,receiverID==$rec,payerID==null|| (payerID!=null && payerID==$payer),providerID==$providerID);\n\t\nthen\n\t$pi.setNetworkName($STTNetworkName ) ;\n//\t$contract.setNetwork($STTNetworkName ) ;\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1036.01",
+      "rule_name": "J1036.01_Detect_ClaimType_Physiotherapy",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "This rule identifies claims that meet specific criteria related to context, claim type, encounter type, and CPT activity codes, and assigns them the 'Physiotherapy' claim type.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Analyzing))",
+            "natural_language": "A Context object exists where its name is 'Analyzing'."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim ($c)",
+            "expression": "claimType==null || claimType.size()<=0",
+            "natural_language": "There is a Claim ($c) whose 'claimType' is either null or an empty collection."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Encounter Data",
+            "source": "Encounter ($e) from $c.encounter",
+            "expression": "type<3 || type>6",
+            "natural_language": "There is an Encounter ($e) associated with the Claim ($c) where the encounter's 'type' is less than 3 or greater than 6."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Activity Data",
+            "source": "Activity ($a)",
+            "expression": "type==CodeType.CPT",
+            "natural_language": "There is an Activity ($a) with a code ($code) and its 'type' is 'CPT'."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Code Group Membership",
+            "source": "CodeGroup ($group)",
+            "expression": "name ==\"PT_CPT\" && containsCode($code)",
+            "natural_language": "There is a CodeGroup ($group) named 'PT_CPT' that contains the code ($code) from the Activity ($a)."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if the system is in 'Analyzing' context, the claim has no existing claim type, an associated encounter has a type outside the range 3-6, and an activity with a CPT code is found within the 'PT_CPT' code group.",
+      "trigger_explanation": "The rule fires when all of the following conditions are met: the system context is 'Analyzing' AND the Claim's 'claimType' is null or empty AND the Claim has an associated Encounter whose 'type' is less than 3 OR greater than 6 AND there is an Activity with a CPT code AND that CPT code is present in the 'PT_CPT' CodeGroup.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "PT_CPT"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Severity cannot be determined as the rule adds a ClaimType, not an outcome with explicit severity.",
+          "No static short or long message is available in the rule's THEN block."
+        ]
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1036.01_Detect_ClaimType_Physiotherapy'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\t$e:Encounter(type<3 || type>6) from $c.encounter\n\t$a:Activity($code:code, type==CodeType.CPT)\n\t$group:CodeGroup(name ==\"PT_CPT\",containsCode($code))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Physiotherapy));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1803.01",
+      "rule_name": "J1803.01_Detect_ClaimType_Dialysis_CPT",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "Detects if a claim should be classified as Dialysis based on CPT activity codes.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Analyzing))",
+            "natural_language": "An active execution context named 'Analyzing' must exist."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "claimType==null || claimType.size()<=0",
+            "natural_language": "There exists a Claim object where its 'claimType' field is null or has no entries."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "$code:code, type==CodeType.CPT",
+            "natural_language": "There exists an Activity object with a code (captured as $code) whose type is CPT."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name ==\"Dialysis Service_CPT\",containsCode($code)",
+            "natural_language": "There exists a CodeGroup named 'Dialysis Service_CPT' that contains the code ($code) from the Activity."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires when an 'Analyzing' context is active, there is a Claim with no existing claim types, and there is an Activity with a CPT code that is part of the 'Dialysis Service_CPT' code group.",
+      "trigger_explanation": "This rule fires when an 'Analyzing' context is active, and there exists a Claim with no assigned claim types, and there exists an Activity with a CPT code which is found within the 'Dialysis Service_CPT' CodeGroup.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "Dialysis Service_CPT"
+        ],
+        "external_data_required": false,
+        "other_references": [
+          "Context",
+          "CodeType",
+          "ClaimType"
+        ]
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Severity is not explicitly defined in the THEN block and is inferred as Unknown.",
+          "Outcome messages are not present in the THEN block."
+        ]
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1803.01_Detect_ClaimType_Dialysis_CPT'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\t$a:Activity($code:code, type==CodeType.CPT)\n\tCodeGroup(name ==\"Dialysis Service_CPT\",containsCode($code))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Dialysis));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J932.01",
+      "rule_name": "J932.01_Detect_ClaimType_Optical",
+      "package_name": "analyzing",
+      "rule_level": "Claim",
+      "severity": "Unknown",
+      "rule_description": "Identifies claims as 'Optical' if they are currently unclassified, a 'Context.Analyzing' fact exists, and there are diagnoses and activities whose codes are found in the 'OPTICAL ICD10' and 'OPTICAL CPT' code groups respectively.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name == Context.Analyzing",
+            "natural_language": "A Context fact must exist where its name is 'Analyzing'."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "claimType == null || claimType.size() <= 0",
+            "natural_language": "The Claim's claimType field is null or its size is less than or equal to 0 (i.e., it is empty)."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Diagnosis Data",
+            "source": "Diagnosis (from Claim.diagnosis)",
+            "expression": "exists a Diagnosis ($dcode:code) within the Claim's diagnoses",
+            "natural_language": "The Claim must have at least one Diagnosis, and its code is captured as $dcode."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name == \"OPTICAL ICD10\" && type == CodeType.ICD10 && containsCode($dcode)",
+            "natural_language": "A CodeGroup must exist with the name 'OPTICAL ICD10' and type 'ICD10', and it must contain the diagnosis code ($dcode)."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "type == CodeType.CPT",
+            "natural_language": "There must be at least one Activity of type CPT, and its code is captured as $Acode."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name == \"OPTICAL CPT\" && type == CodeType.CPT && containsCode($Acode)",
+            "natural_language": "A CodeGroup must exist with the name 'OPTICAL CPT' and type 'CPT', and it must contain the activity code ($Acode)."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if the system is in an 'Analyzing' context, the claim has no existing claim type, and it contains both a diagnosis code present in the 'OPTICAL ICD10' code group and an activity code (CPT type) present in the 'OPTICAL CPT' code group.",
+      "trigger_explanation": "This rule triggers when the system is in an 'Analyzing' context AND the current Claim has no assigned claim type AND there is at least one Diagnosis associated with the Claim whose code is found within the 'OPTICAL ICD10' CodeGroup AND there is at least one Activity of type CPT whose code is found within the 'OPTICAL CPT' CodeGroup.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "Unknown",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "OPTICAL ICD10",
+          "OPTICAL CPT"
+        ],
+        "external_data_required": false,
+        "other_references": [
+          "Context.Analyzing",
+          "ClaimType.Optical"
+        ]
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Severity is not explicitly set in the THEN block.",
+          "No short or long message is generated by the rule."
+        ]
+      },
+      "source": {
+        "file": "analyzing",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J932.01_Detect_ClaimType_Optical'\ndialect 'mvel'\nsalience 5000\nwhen\n\texists(Context(name==Context.Analyzing))\n\t$c:Claim(claimType==null || claimType.size()<=0)\n\t$d:Diagnosis($dcode:code)from $c.diagnosis\n\t$DGroup:CodeGroup(name == \"OPTICAL ICD10\" && type == CodeType.ICD10,containsCode($dcode))\n\tActivity(type==CodeType.CPT,$Acode:code) \n\t$AGroup:CodeGroup( name==\"OPTICAL CPT\",type == CodeType.CPT,containsCode($Acode))\nthen\n\t$c.addClaimType(new ClaimType(ClaimType.Optical));\n\tupdate($c);\n\tSystem.out.println(drools.getRule().getName());\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1098.02",
+      "rule_name": "J1098.02_Nextcare_Elite_Process_Approval_ICD",
+      "package_name": "authorization",
+      "rule_level": "Diagnosis",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies diagnoses that require prior authorization under the Nextcare Elite process. It fires if a claim has a diagnosis code belonging to specific ICD-10 code groups (Acne, Infertility, STDs), there's no existing prior authorization ID for an activity, and the patient's insurance plan name contains \"elite\", all within specific technical control and context settings.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==43",
+            "natural_language": "A ControlRank fact exists where its type is SEVERE or less than 0, AND its rank is less than 0 or equal to 43."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician",
+            "natural_language": "A Context fact exists where its name is DataEntry, Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!=null,receiverID in (\"TPA002\",\"C002\")",
+            "natural_language": "A Header fact exists where its receiverID is not null AND its receiverID is either 'TPA002' or 'C002'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Information",
+            "source": "Claim",
+            "expression": "patient!=null",
+            "natural_language": "A Claim fact exists, bound to '$c', where its patient is not null."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Diagnosis Information",
+            "source": "Diagnosis from $c.diagnosis",
+            "expression": "$Dcode:code",
+            "natural_language": "A Diagnosis fact exists, bound to '$d', from the '$c' claim's diagnosis collection, and its code is bound to '$Dcode'."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Diagnosis Code Group",
+            "source": "CodeGroup",
+            "expression": "name in (\"Acne_ICD_10\",\"Infertility ICD_10\",\"Sexually Transmitted Diseases ICD_10\"),containsCode($Dcode)",
+            "natural_language": "A CodeGroup fact exists where its name is 'Acne_ICD_10', 'Infertility ICD_10', or 'Sexually Transmitted Diseases ICD_10', AND it contains the diagnosis code '$Dcode'."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Authorization Status",
+            "source": "Activity",
+            "expression": "priorAuthorizationID==null || priorAuthorizationID.trim.length==0",
+            "natural_language": "An Activity fact exists where its priorAuthorizationID is null OR its trimmed length is 0 (i.e., it is empty)."
+          },
+          {
+            "condition_id": "C08",
+            "category": "Patient Information",
+            "source": "Patient from $c.patient",
+            "expression": "patientInsurance!=null",
+            "natural_language": "A Patient fact exists, bound to '$p', from the '$c' claim's patient, where its patientInsurance is not null."
+          },
+          {
+            "condition_id": "C09",
+            "category": "Patient Insurance",
+            "source": "PatientInsurance from $p.patientInsurance",
+            "expression": "planName!=null,planName.toLowerCase().contains(\"elite\")",
+            "natural_language": "A PatientInsurance fact exists from the '$p' patient's patientInsurance, where its planName is not null AND its lowercase planName contains 'elite'."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical control and context conditions are met, the claim header has a receiverID of \"TPA002\" or \"C002\", a claim with a patient exists, a diagnosis code from that patient's claim is found in \"Acne_ICD_10\", \"Infertility ICD_10\", or \"Sexually Transmitted Diseases ICD_10\" code groups, no prior authorization ID exists for an activity, and the patient's insurance plan name contains \"elite\".",
+      "trigger_explanation": "The rule triggers when a ControlRank indicates a SEVERE type or negative rank, and the Context is one of several data entry/processing stages. Additionally, the Header must have a specific receiverID. A Claim must exist with a patient, and a Diagnosis associated with that claim must have a code that belongs to one of the specified CodeGroups (Acne, Infertility, STDs). Furthermore, there must be an Activity without a priorAuthorizationID, and the Patient associated with the claim must have PatientInsurance with a planName containing \"elite\".",
+      "outcome": {
+        "target": "Diagnosis",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "Elite process under Nextcare requires approval for Acne/ Vaccination, Infertility/ STD/ Infertility and Alternative Treatment"
+      },
+      "dependencies": {
+        "code_groups": [
+          "Acne_ICD_10",
+          "Infertility ICD_10",
+          "Sexually Transmitted Diseases ICD_10"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "The 'short_message' in the outcome is dynamically constructed using the '$Dcode' variable and cannot be fully resolved statically."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1098.02_Nextcare_Elite_Process_Approval_ICD'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==43))\nexists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!=null,receiverID in (\"TPA002\",\"C002\"))\n\t$c:Claim(patient!=null)\n\t$d:Diagnosis($Dcode:code) from $c.diagnosis\n\texists(CodeGroup(name in (\"Acne_ICD_10\",\"Infertility ICD_10\",\"Sexually Transmitted Diseases ICD_10\"),containsCode($Dcode)))\n\texists(Activity(priorAuthorizationID==null || priorAuthorizationID.trim.length==0))\n\t$p:Patient(patientInsurance!=null) from $c.patient\n\tPatientInsurance(planName!=null,planName.toLowerCase().contains(\"elite\")) from $p.patientInsurance\nthen\n\t$d.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Billed condition [\"+$Dcode+\"] requires prior approval\",\n\t\"Elite process under Nextcare requires approval for Acne/ Vaccination, Infertility/ STD/ Infertility and Alternative Treatment\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1098.01",
+      "rule_name": "J1098.01_Nextcare_Elite_Process_Approval_Cpt",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies activities that require prior authorization for 'Nextcare Elite Process Plan' based on specific service categories and patient insurance plan names, under certain technical control and context conditions.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "exists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==43))",
+            "natural_language": "A ControlRank fact exists where its type is `Severity.iSEVERE` or less than 0, AND its rank is less than 0 or equal to 43."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))",
+            "natural_language": "A Context fact exists where its name is one of `DataEntry`, `Coding`, `Auditing`, `Billing`, `Submission`, or `Physician`."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!=null,receiverID in (\"TPA002\",\"C002\")",
+            "natural_language": "A Header fact exists where its receiver ID is not null AND is either `TPA002` or `C002`."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "patient!=null",
+            "natural_language": "A Claim fact (`$c`) exists where its patient is not null."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "priorAuthorizationID==null || priorAuthorizationID.trim.length==0",
+            "natural_language": "An Activity fact (`$a`) exists with a code (`$code`), AND its prior authorization ID is null or its trimmed length is zero (i.e., it's empty)."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name in (\"Immunization Administration For Vaccines_Toxoids\",\"Chiropractic Manipulative Treatment\",\"Osteopathic Manipulative Treatment\",\"Accupuncture\"),containsCode($code)",
+            "natural_language": "A CodeGroup fact exists where its name is one of `Immunization Administration For Vaccines_Toxoids`, `Chiropractic Manipulative Treatment`, `Osteopathic Manipulative Treatment`, or `Accupuncture`, AND it contains the activity code (`$code`)."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Patient Data",
+            "source": "Patient (from $c.patient)",
+            "expression": "patientInsurance!=null",
+            "natural_language": "A Patient fact (`$p`) exists, obtained from the claim's patient, where its patient insurance is not null."
+          },
+          {
+            "condition_id": "C08",
+            "category": "Patient Insurance Data",
+            "source": "PatientInsurance (from $p.patientInsurance)",
+            "expression": "planName!=null,planName.toLowerCase().contains(\"elite\")",
+            "natural_language": "A PatientInsurance fact exists, obtained from the patient's insurance, where its plan name is not null AND its lowercase plan name contains 'elite'."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical control conditions are met, the claim header has a particular receiver ID, there's a valid patient and an activity without prior authorization, the activity code belongs to certain therapeutic categories, and the patient has an 'Elite' insurance plan.",
+      "trigger_explanation": "This rule triggers when the execution context and control rank are appropriate, the claim's receiver ID is 'TPA002' or 'C002', a patient is associated with the claim, an activity lacks a prior authorization ID, the activity's code is part of specific immunization, chiropractic, osteopathic, or acupuncture code groups, and the patient's insurance plan name contains 'elite'.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": "Nextcare Elite Process Plan Approval Rule.",
+        "long_message": "Elite process under Nextcare requires approval for Acne/ Vaccination Infertility/ STD/ Infertility and Alternative Treatment"
+      },
+      "dependencies": {
+        "code_groups": [
+          "Immunization Administration For Vaccines_Toxoids",
+          "Chiropractic Manipulative Treatment",
+          "Osteopathic Manipulative Treatment",
+          "Accupuncture"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1098.01_Nextcare_Elite_Process_Approval_Cpt'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==43))\t\t\t  \t\t    \t\t\nexists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!=null,receiverID in (\"TPA002\",\"C002\"))\n\t$c:Claim(patient!=null)\n\t$a:Activity($code:code,priorAuthorizationID==null || priorAuthorizationID.trim.length==0)\n\tCodeGroup(name in (\"Immunization Administration For Vaccines_Toxoids\",\"Chiropractic Manipulative Treatment\",\"Osteopathic Manipulative Treatment\",\"Accupuncture\"),containsCode($code))\n\t$p:Patient(patientInsurance!=null) from $c.patient\n\tPatientInsurance(planName!=null,planName.toLowerCase().contains(\"elite\")) from $p.patientInsurance\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Nextcare Elite Process Plan Approval Rule.\",\n\t\"Elite process under Nextcare requires approval for Acne/ Vaccination Infertility/ STD/ Infertility and Alternative Treatment\");\nend"
+      }
+    },
+    {
+      "rule_id": "J1098.03",
+      "rule_name": "J1098.03_Nextcare_Elite_Process_Approval_Drug",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies trade drug activities that require prior authorization under Nextcare Elite plans, specifically for vaccinations, and flags them as severe.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "exists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==43))",
+            "natural_language": "A ControlRank fact must exist where its type is SEVERE or less than 0, AND its rank is less than 0 or exactly 43."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission))",
+            "natural_language": "A Context fact must exist where its name is Coding, Auditing, Billing, or Submission."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!=null && receiverID in (\"TPA002\",\"C002\")",
+            "natural_language": "A Header fact must exist where its receiver ID is not null AND is either 'TPA002' or 'C002'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "patient!=null",
+            "natural_language": "A Claim fact (`$c`) must exist where its patient field is not null."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "type==CodeType.TRADE_DRUG && $code:code && (priorAuthorizationID==null || priorAuthorizationID.trim.length==0)",
+            "natural_language": "An Activity fact (`$a`) must exist where its type is TRADE_DRUG, its code is captured as `$code`, AND its prior authorization ID is null or an empty string after trimming whitespace."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name in (\"Vaccination_DHA_DRUG\",\"Vaccination_HAAD_DRUG\") && containsCode($code)",
+            "natural_language": "A CodeGroup fact must exist where its name is 'Vaccination_DHA_DRUG' or 'Vaccination_HAAD_DRUG', AND it contains the code `$code` from the Activity."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Patient Data",
+            "source": "Patient (from $c.patient)",
+            "expression": "patientInsurance!=null",
+            "natural_language": "A Patient fact (`$p`) must be associated with the Claim's patient (`$c.patient`), AND its patient insurance field must not be null."
+          },
+          {
+            "condition_id": "C08",
+            "category": "Patient Insurance",
+            "source": "PatientInsurance (from $p.patientInsurance)",
+            "expression": "planName!=null && planName.toLowerCase().contains(\"elite\")",
+            "natural_language": "A PatientInsurance fact must be associated with the Patient's insurance (`$p.patientInsurance`), AND its plan name must not be null AND must contain the case-insensitive substring 'elite'."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical controls are met, a Header with a valid receiver ID exists, a Claim with a patient exists, an Activity is a TRADE_DRUG with no prior authorization ID and its code belongs to 'Vaccination_DHA_DRUG' or 'Vaccination_HAAD_DRUG' code groups, and the Patient's insurance plan name contains 'elite'.",
+      "trigger_explanation": "The rule triggers when a trade drug activity, whose code is part of a DHA or HAAD vaccination code group, lacks a prior authorization ID, and is associated with a patient covered by an 'Elite' insurance plan under specific technical and claim header conditions.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "Vaccination_DHA_DRUG",
+          "Vaccination_HAAD_DRUG"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed.",
+          "Long message is dynamically constructed."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1098.03_Nextcare_Elite_Process_Approval_Drug'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==43))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission))\n\tHeader(receiverID!=null,receiverID in (\"TPA002\",\"C002\"))\n\t$c:Claim(patient!=null)\n\t$a:Activity(type==CodeType.TRADE_DRUG,$code:code,priorAuthorizationID==null || priorAuthorizationID.trim.length==0)\n\tCodeGroup(name in (\"Vaccination_DHA_DRUG\",\"Vaccination_HAAD_DRUG\"),containsCode($code))\n\t$p:Patient(patientInsurance!=null) from $c.patient\n\tPatientInsurance(planName!=null,planName.toLowerCase().contains(\"elite\")) from $p.patientInsurance\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Billed code [\"+$code+\"] requires approval as per NEXTCARE.\",\n\t\"Elite process under Nextcare requires approval for Acne, vaccination, infertility, STD, and alternative treatment. Please check and add approval.\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1007.01",
+      "rule_name": "J1007.01_Amity_Allergy_Testing_Approval_CPT",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies CPT activities related to allergy and clinical immunology that lack prior authorization and flags them as requiring approval for specific receivers.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==21",
+            "natural_language": "A ControlRank fact must exist where its type is SEVERE or less than 0, AND its rank is less than 0 or equal to 21."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician",
+            "natural_language": "A Context fact must exist where its name is Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Header Information",
+            "source": "Header",
+            "expression": "receiverID!=null,receiverID==\"C014\"||receiverID==\"TPA006\"",
+            "natural_language": "A Header fact must exist where its receiverID is not null AND its receiverID is 'C014' or 'TPA006'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Activity Details",
+            "source": "Activity",
+            "expression": "type==CodeType.CPT,$code:code,priorAuthorizationID==null||priorAuthorizationID.trim.length==0",
+            "natural_language": "An Activity fact must exist (bound to `$a`) where its type is CPT, its code is captured (bound to `$code`), AND its priorAuthorizationID is null or its trimmed length is 0."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name==\"Allergy & Clinical Immunology\",containsCode($code)",
+            "natural_language": "A CodeGroup fact must exist where its name is 'Allergy & Clinical Immunology' AND it contains the code captured from the Activity (`$code`)."
+          }
+        ]
+      },
+      "condition_summary": "The rule requires specific technical control and context settings, a Header with a receiverID of 'C014' or 'TPA006', an Activity of CPT type with no prior authorization, and that the Activity's code belongs to the \"Allergy & Clinical Immunology\" CodeGroup.",
+      "trigger_explanation": "This rule fires when the system is operating under specific technical control and context conditions, and a Header indicates the receiver is 'C014' or 'TPA006', and an Activity of CPT type has no prior authorization, and the code for that Activity is part of the \"Allergy & Clinical Immunology\" CodeGroup.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "As per Amity approval protocol, allergy testing requires approval."
+      },
+      "dependencies": {
+        "code_groups": [
+          "Allergy & Clinical Immunology"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed and cannot be fully resolved statically."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1007.01_Amity_Allergy_Testing_Approval_CPT'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==21)) \nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!=null,receiverID==\"C014\"||receiverID==\"TPA006\")\n\t$a:Activity(type==CodeType.CPT,$code:code,priorAuthorizationID==null||priorAuthorizationID.trim.length==0)\n\tCodeGroup(name==\"Allergy & Clinical Immunology\",containsCode($code))\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Allergy testing [\"+$code+\"] requires approval.\",\n\t\"As per Amity approval protocol, allergy testing requires approval.\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1007.02",
+      "rule_name": "J1007.02_Amity_Allergy_Testing_Approval_ICD",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule checks for specific technical controls, claim header details, a diagnosis code within a particular range (T78.2XXA to T78.40XA), and an activity without a prior authorization ID. If all conditions are met, it adds a SEVERE outcome to the activity, indicating that the billed condition requires approval.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "exists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==21))",
+            "natural_language": "A ControlRank fact must exist where its type is either Severity.iSEVERE or less than 0, AND its rank is either less than 0 or equal to 21."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))",
+            "natural_language": "A Context fact must exist where its name is one of: Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!=null && receiverID in(\"C014\",\"TPA006\")",
+            "natural_language": "A Header fact must exist where its receiverID is not null AND its receiverID is either 'C014' or 'TPA006'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Data",
+            "source": "Claim",
+            "expression": "diagnosis!=null",
+            "natural_language": "A Claim fact must exist and its diagnosis field must not be null."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Diagnosis",
+            "source": "Diagnosis (from Claim.diagnosis)",
+            "expression": "code!=null && CheckInRange(code,\"T78.2XXA\",\"T78.40XA\")",
+            "natural_language": "A Diagnosis fact, obtained from the Claim's diagnosis, must exist where its code is not null AND its code falls within the range 'T78.2XXA' to 'T78.40XA' (inclusive)."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Activity Data",
+            "source": "Activity",
+            "expression": "priorAuthorizationID == null || priorAuthorizationID.trim.length==0",
+            "natural_language": "An Activity fact must exist where its priorAuthorizationID is either null or an empty string after trimming whitespace."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical control and context conditions are met, a claim header has a valid receiver ID, the claim has a diagnosis, that diagnosis code is within the range T78.2XXA to T78.40XA, and an associated activity lacks a prior authorization ID.",
+      "trigger_explanation": "This rule triggers when ALL of the following are true:\n1. A ControlRank fact exists with a type of Severity.iSEVERE or less than 0, AND a rank less than 0 or equal to 21.\n2. A Context fact exists with a name of Coding, Auditing, Billing, Submission, or Physician.\n3. A Header fact exists with a non-null receiverID that is either \"C014\" or \"TPA006\".\n4. A Claim fact exists with a non-null diagnosis.\n5. A Diagnosis fact, linked to the Claim's diagnosis, exists with a non-null code that is within the range \"T78.2XXA\" to \"T78.40XA\".\n6. An Activity fact exists where its priorAuthorizationID is either null or an empty string.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "As per the Amity Handbook, Allergy Testing requires prior approval."
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": [
+          "Amity Handbook"
+        ]
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed.",
+          "The exact logic of the 'CheckInRange' helper function is assumed to be a standard range check."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1007.02_Amity_Allergy_Testing_Approval_ICD'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==21))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!=null,receiverID in(\"C014\",\"TPA006\"))\n\t$c:Claim(diagnosis!=null)\n\tDiagnosis(code!=null,$dcode:code,CheckInRange(code,\"T78.2XXA\",\"T78.40XA\"))from $c.diagnosis\n\t$a:Activity(priorAuthorizationID == null || priorAuthorizationID.trim.length==0)\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Billed condition [\"+$dcode+\"] requires approval.\",\n\t\"As per the Amity Handbook, Allergy Testing requires prior approval.\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1010.01",
+      "rule_name": "J1010.01_FMC_Approval_Protocol",
+      "package_name": "authorization",
+      "rule_level": "Claim",
+      "severity": "SEVERE",
+      "rule_description": "Requires approval for claims exceeding 500 AED, excluding specific consultation codes, when certain control and context conditions are met, and the claim is from a specific receiver and not from an excluded provider.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "exists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==14))",
+            "natural_language": "A ControlRank fact exists where its type is `Severity.iSEVERE` or less than 0, AND its rank is less than 0 or equal to 14."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))",
+            "natural_language": "A Context fact exists where its name is one of `DataEntry`, `Coding`, `Auditing`, `Billing`, `Submission`, or `Physician`."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "Header(receiverID!= null,receiverID in(\"C006\",\"TPA010\"))",
+            "natural_language": "A Header fact exists where its `receiverID` is not null AND is either 'C006' or 'TPA010'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Provider",
+            "source": "Claim",
+            "expression": "$c:Claim(providerID  not in (\"5168\",\"5401\",\"DHA-F-0001219\",\"DHA-F-0000687\",\"MOH-F-1000342\",\"MOH5168\",\"MOH5277\",\"MOH-F-1000305\",\"MOH-F-1000249\",\"DHA-F-0001172\",\"MOH6528\",\"MOH-F-1000310\",\"MOH-F-1000309\",\"MOH-F-1000303\",\"MOH-F-1000318\",\"MOH-F-1000308\",\"DHA-F-0001431\",\"MOH-F-1000306\",\"MOH-F-1000224\",\"MOH-F-1000317\",\"DHA-F-0001966\",\"MOH7174\",\"MOH-F-1000304\"))",
+            "natural_language": "A Claim fact exists, bound to `$c`, where its `providerID` is not in the specified list of excluded providers."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Claim Activity Summation",
+            "source": "accumulate(Activity(...), sum($net))",
+            "expression": "Number(floatValue>500) from accumulate(Activity(code!=null,priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net!=null,$net:net,(type==CodeType.SERVICE && code not in (\"9\",\"10\",\"11\"))||(type==CodeType.CPT && (!CheckInRange(code,\"99212\",\"99215\")&& !CheckInRange(code,\"99201\",\"99205\")&&!CheckInRange(code,\"99281\",\"99285\")&& !CheckInRange(code,\"92002\",\"92014\")))),sum($net))",
+            "natural_language": "The sum of `net` values from specific Activity facts is greater than 500. The Activities included in the sum must have a non-null `code`, no prior authorization ID (or an empty one), a non-null `net` value, AND either: (1) The activity `type` is `SERVICE` and its `code` is not '9', '10', or '11'; OR (2) The activity `type` is `CPT` and its `code` is NOT within the ranges '99212'-'99215', '99201'-'99205', '99281'-'99285', or '92002'-'92014'."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical control ranks and contexts are active, the claim header's receiver ID is 'C006' or 'TPA010', the claim's provider ID is not in a predefined exclusion list, AND the sum of net values for eligible activities (excluding certain service and CPT codes) exceeds 500.",
+      "trigger_explanation": "This rule fires when ALL of the following conditions are met: 1. A ControlRank fact exists with a type of `Severity.iSEVERE` or less than 0, AND a rank less than 0 or equal to 14. 2. A Context fact exists with a name of `DataEntry`, `Coding`, `Auditing`, `Billing`, `Submission`, or `Physician`. 3. A Header fact exists where its `receiverID` is not null AND is either 'C006' or 'TPA010'. 4. A Claim fact exists where its `providerID` is NOT in the specified list of excluded providers. 5. The accumulated sum of `net` values from specific Activity facts is greater than 500. The Activities included in this sum must have a non-null `code`, no prior authorization ID (or an empty one), a non-null `net` value, AND either: a. The activity `type` is `SERVICE` and its `code` is NOT '9', '10', or '11'. b. OR the activity `type` is `CPT` and its `code` is NOT within the ranges '99212'-'99215', '99201'-'99205', '99281'-'99285', or '92002'-'92014'.",
+      "outcome": {
+        "target": "Claim",
+        "severity": "SEVERE",
+        "short_message": "Approval required for claim exceeding 500 AED excluding consultation.",
+        "long_message": ""
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": [
+          "CheckInRange function"
+        ]
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1010.01_FMC_Approval_Protocol'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==14))\nexists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID in(\"C006\",\"TPA010\"))\n\t$c:Claim(providerID  not in (\"5168\",\"5401\",\"DHA-F-0001219\",\"DHA-F-0000687\",\n\t\"MOH-F-1000342\",\"MOH5168\",\"MOH5277\",\"MOH-F-1000305\",\"MOH-F-1000249\",\"DHA-F-0001172\",\"MOH6528\",\"MOH-F-1000310\",\n\t\"MOH-F-1000309\",\"MOH-F-1000303\",\"MOH-F-1000318\",\"MOH-F-1000308\",\"DHA-F-0001431\",\"MOH-F-1000306\",\"MOH-F-1000224\",\n\t\"MOH-F-1000317\",\"DHA-F-0001966\",\"MOH7174\",\"MOH-F-1000304\"))\n\n\tNumber(floatValue>500) from accumulate(Activity(code!=null,\n\tpriorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net!=null,$net:net,\n\t(type==CodeType.SERVICE && code not in (\"9\",\"10\",\"11\"))\n\t||(type==CodeType.CPT && (!CheckInRange(code,\"99212\",\"99215\")&& !CheckInRange(code,\"99201\",\"99205\")&&\n\t!CheckInRange(code,\"99281\",\"99285\")&& !CheckInRange(code,\"92002\",\"92014\")))),sum($net))\nthen\n\t$c.addOutcome(Severity.SEVERE,drools.getRule().getName(),\n\t\"Approval required for claim exceeding 500 AED excluding consultation.\",\n\t\"\");\nend"
+      }
+    },
+    {
+      "rule_id": "J1017.01",
+      "rule_name": "J1017.01_Aafiya_General_Approval_Protocol",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies specific CPT or Trade Drug activities that require prior authorization based on the receiver ID, activity net value, and membership in predefined code groups, under specific control and context conditions.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "exists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==36))",
+            "natural_language": "A ControlRank fact exists where its type is `Severity.iSEVERE` OR its type is less than 0, AND its rank is less than 0 OR its rank is 36."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "exists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))",
+            "natural_language": "A Context fact exists where its name is `Context.Coding` OR `Context.Auditing` OR `Context.Billing` OR `Context.Submission` OR `Context.Physician`."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Header Information",
+            "source": "Header",
+            "expression": "Header(receiverID!= null,receiverID ==\"TPA026\")",
+            "natural_language": "A Header fact exists where its `receiverID` is not null AND its `receiverID` is equal to \"TPA026\"."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Activity Details",
+            "source": "Activity",
+            "expression": "$a:Activity(type==CodeType.CPT||type==CodeType.TRADE_DRUG,priorAuthorizationID==null||priorAuthorizationID.trim.length==0,$code:code,net>0)",
+            "natural_language": "An Activity fact (`$a`) exists where its `type` is `CodeType.CPT` OR `CodeType.TRADE_DRUG`, AND its `priorAuthorizationID` is null OR its trimmed length is 0, AND its `code` is captured as `$code`, AND its `net` value is greater than 0."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "CodeGroup(name in(\"Hormonal_Drugs\",\"EEG\",\"BIOPSY PROCEDURES\",\"Angiography\",\"Mammogram & mammography\",\"NUCLEAR STUDIES\",\"FNAC\"),containsCode($code))",
+            "natural_language": "A CodeGroup fact exists where its `name` is one of \"Hormonal_Drugs\", \"EEG\", \"BIOPSY PROCEDURES\", \"Angiography\", \"Mammogram & mammography\", \"NUCLEAR STUDIES\", or \"FNAC\", AND this CodeGroup contains the code (`$code`) from the matched Activity."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if specific technical control and context conditions are met, the header's receiver ID is 'TPA026', an Activity is a CPT or Trade Drug with no prior authorization ID and a positive net value, and the activity's code belongs to one of the specified 'Hormonal_Drugs', 'EEG', 'BIOPSY PROCEDURES', 'Angiography', 'Mammogram & mammography', 'NUCLEAR STUDIES', or 'FNAC' code groups.",
+      "trigger_explanation": "This rule triggers when a ControlRank fact meets specific type and rank criteria, AND a Context fact is present for Coding, Auditing, Billing, Submission, or Physician, AND the Header's receiverID is 'TPA026', AND an Activity is identified as a CPT or Trade Drug with no prior authorization ID and a positive net value, AND the code from this Activity is found within one of the specified CodeGroups (Hormonal_Drugs, EEG, BIOPSY PROCEDURES, Angiography, Mammogram & mammography, NUCLEAR STUDIES, FNAC).",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "As per AAFIYA Approval Protocol, below services require approval: Allergy Testing Procedure; Hormonal Preparations; EEG; Biopsy; Angiography; Mammogram & mammography; NUCLEAR STUDIES & FNAC."
+      },
+      "dependencies": {
+        "code_groups": [
+          "Hormonal_Drugs",
+          "EEG",
+          "BIOPSY PROCEDURES",
+          "Angiography",
+          "Mammogram & mammography",
+          "NUCLEAR STUDIES",
+          "FNAC"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed and cannot be fully resolved statically."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1017.01_Aafiya_General_Approval_Protocol'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==36))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID ==\"TPA026\")\n\t$a:Activity(type==CodeType.CPT||type==CodeType.TRADE_DRUG,priorAuthorizationID==null||priorAuthorizationID.trim.length==0,$code:code,net>0)\n\tCodeGroup(name in(\"Hormonal_Drugs\",\"EEG\",\"BIOPSY PROCEDURES\",\"Angiography\",\"Mammogram & mammography\",\"NUCLEAR STUDIES\",\"FNAC\"),containsCode($code))\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Billed service [\"+$code+\"] requires prior approval\",\n\t\"As per AAFIYA Approval Protocol, below services require approval: Allergy Testing Procedure; Hormonal Preparations; EEG; Biopsy; Angiography; Mammogram & mammography; NUCLEAR STUDIES & FNAC.\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J1017.03",
+      "rule_name": "J1017.03_Aafiya_General_Approval_Protocol_Allergy_ICD",
+      "package_name": "authorization",
+      "rule_level": "Diagnosis",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies claims where a diagnosis code falls within specified allergy ranges (ICD-9 995.0-995.3 or ICD-10 T78.2XXA-T78.40XA) for receiver 'TPA026', and no prior authorization exists, triggering a SEVERE outcome on the diagnosis.",
+      "conditions": {
+        "logical_operator": "MIXED",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type == Severity.iSEVERE || type < 0 && rank < 0 || rank == 36",
+            "natural_language": "A ControlRank fact exists where its type is 'Severity.iSEVERE' or less than 0, AND its rank is less than 0 or equal to 36."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name == Context.Coding || name == Context.Auditing || name == Context.Billing || name == Context.Submission || name == Context.Physician",
+            "natural_language": "A Context fact exists where its name is 'Coding', 'Auditing', 'Billing', 'Submission', or 'Physician'."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Business Context",
+            "source": "Header",
+            "expression": "receiverID != null && receiverID == \"TPA026\"",
+            "natural_language": "A Header fact exists where its receiver ID is not null and is equal to 'TPA026'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Business Data",
+            "source": "Claim",
+            "expression": "diagnosis != null",
+            "natural_language": "A Claim fact, referred to as '$c', exists which has a non-null diagnosis."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Business Data / Diagnosis Criteria",
+            "source": "Diagnosis (from $c.diagnosis)",
+            "expression": "code != null && (CheckInRange(code, \"995.0\", \"995.3\") || CheckInRange(code, \"T78.2XXA\", \"T78.40XA\"))",
+            "natural_language": "A Diagnosis fact, referred to as '$d', is associated with the Claim '$c''s diagnosis, where its code is not null AND its code is within the range '995.0' to '995.3' OR its code is within the range 'T78.2XXA' to 'T78.40XA'. The diagnosis code is captured as '$dcode'."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Business Data / Prior Authorization Check",
+            "source": "Activity",
+            "expression": "NOT (priorAuthorizationID != null && priorAuthorizationID.trim.length != 0)",
+            "natural_language": "There is NO Activity fact where its prior authorization ID is not null and its trimmed length is not zero (i.e., no prior authorization exists)."
+          }
+        ]
+      },
+      "condition_summary": "The rule requires that a ControlRank fact with specific type and rank conditions exists, a Context fact with a name indicating Coding, Auditing, Billing, Submission, or Physician exists, and a Header fact has a receiverID of 'TPA026'. Additionally, a Claim must have a diagnosis, and one of its associated Diagnosis codes must fall within the specified allergy ICD ranges (995.0-995.3 or T78.2XXA-T78.40XA). Finally, no Activity fact with a non-empty prior authorization ID must exist.",
+      "trigger_explanation": "The rule fires when a ControlRank and Context fact meet their specified technical criteria, the Header indicates receiver 'TPA026', a Claim has a diagnosis, and one of its Diagnosis codes is an allergy-related ICD code (995.0-995.3 or T78.2XXA-T78.40XA), AND there is no existing Activity with a prior authorization ID.",
+      "outcome": {
+        "target": "Diagnosis",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": [
+          "ControlRank",
+          "Context",
+          "Header",
+          "Claim",
+          "Diagnosis",
+          "Activity"
+        ]
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Outcome short_message is dynamically constructed.",
+          "Outcome long_message is dynamically constructed."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1017.03_Aafiya_General_Approval_Protocol_Allergy_ICD'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==36))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID ==\"TPA026\")\n\t$c:Claim(diagnosis!=null)\n\t$d:Diagnosis(code!=null,CheckInRange(code,\"995.0\",\"995.3\")||CheckInRange(code,\"T78.2XXA\",\"T78.40XA\"),$dcode:code) from $c.diagnosis\n        not(Activity(priorAuthorizationID != null && priorAuthorizationID.trim.length != 0))\nthen\n\t$d.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Billed condition [\"+$dcode+\"] requires approval. \",\n\t\"As per Aafiya Approval, Protocol Allergy Testing Procedure requires approval.\");\nend"
+      }
+    },
+    {
+      "rule_id": "J1017.02",
+      "rule_name": "J1017.02_Aafiya_General_Approval_Protocol_Allergy_CPT",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies CPT codes for allergy testing procedures that require prior authorization for claims submitted to receiver 'TPA026'.",
+      "conditions": {
+        "logical_operator": "MIXED",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==36",
+            "natural_language": "A ControlRank fact exists where its type is SEVERE or less than 0, AND its rank is less than 0 or equal to 36."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician",
+            "natural_language": "A Context fact exists where its name is Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header Information",
+            "source": "Header",
+            "expression": "receiverID!= null,receiverID ==\"TPA026\"",
+            "natural_language": "A Header fact exists where the receiver ID is not null AND the receiver ID is 'TPA026'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Activity Details",
+            "source": "Activity",
+            "expression": "code!=null,type==CodeType.CPT,priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,code in (\"82784\",\"82785\") ||CheckInRange(code,\"95004\",\"95027\")||CheckInRange(code,\"86001\",\"86005\")",
+            "natural_language": "An Activity fact exists where its code is not null, its type is CPT, its prior authorization ID is null or empty, AND its code is '82784', '82785', OR within the range '95004' to '95027' (inclusive), OR within the range '86001' to '86005' (inclusive)."
+          }
+        ]
+      },
+      "condition_summary": "The rule applies if specific technical control and context facts exist, the claim header indicates receiver 'TPA026', and an Activity exists with a CPT code for allergy testing (82784, 82785, or within ranges 95004-95027 or 86001-86005) that does not yet have a prior authorization ID.",
+      "trigger_explanation": "This rule fires when a ControlRank fact with specific type/rank conditions, a Context fact with specific name conditions, and a Header fact with receiverID 'TPA026' are present, AND an Activity fact is found where its code is a CPT code for allergy testing (82784, 82785, or within ranges 95004-95027 or 86001-86005) AND it does not have a prior authorization ID.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "As per Aafiya Approval, Protocol Allergy Testing Procedure requires approval."
+      },
+      "dependencies": {
+        "code_groups": [],
+        "external_data_required": false,
+        "other_references": [
+          "CheckInRange"
+        ]
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J1017.02_Aafiya_General_Approval_Protocol_Allergy_CPT'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==36))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID ==\"TPA026\")\t\n\t$a:Activity($code:code,code!=null,type==CodeType.CPT,priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,\n\tcode in (\"82784\",\"82785\") ||CheckInRange(code,\"95004\",\"95027\")||CheckInRange(code,\"86001\",\"86005\"))\nthen\n\t$a.addOutcome(Severity.SEVERE, drools.getRule().getName(),\n\t\"Allergy testing procedure [\"+$code+\"] requires approval\",\n\t\"As per Aafiya Approval, Protocol Allergy Testing Procedure requires approval.\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J662.01",
+      "rule_name": "J662.01_Maternity_Approval_ICD",
+      "package_name": "authorization",
+      "rule_level": "Diagnosis",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies maternity-related ICD codes that require approval for specific insurance receivers, provided certain technical and claim conditions are met, and no prior authorization exists for the activity.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==37",
+            "natural_language": "A ControlRank fact exists where its type is SEVERE or less than 0, AND its rank is less than 0 or equal to 37."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician",
+            "natural_language": "A Context fact exists where its name is DataEntry, Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Payer Information",
+            "source": "Header",
+            "expression": "receiverID!= null,receiverID in(\"@Tawuniya\",\"INS096\",\"TPA027\",\"TPA025\",\"TPA038\",\"INS005\",\"C014\",\"TPA006\",\"C003\",\"TPA005\",\"C010\",\"TPA016\",\"A005\",\"INS032\",\"A012\",\"INS053\",\"A025\",\"INS038\",\"INS830\",\"C008\",\"TPA013\",\"C015\",\"TPA003\",\"C009\",\"TPA011\",\"C002\",\"TPA002\",\"TPA033\",\"TPA021\",\"TPA008\",\"C013\",\"TPA032\",\"C021\")",
+            "natural_language": "A Header fact exists where the receiver ID is not null AND the receiver ID is one of the specified values."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Information",
+            "source": "Claim",
+            "expression": "providerID != \"DHA-F-0000687\"",
+            "natural_language": "A Claim fact exists where the provider ID is not 'DHA-F-0000687'."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Information",
+            "source": "Activity",
+            "expression": "priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0",
+            "natural_language": "An Activity fact exists where its prior authorization ID is null or empty (after trimming) AND its net amount is greater than 0."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Diagnosis Information",
+            "source": "Diagnosis (from Claim)",
+            "expression": "$dcode:code",
+            "natural_language": "A Diagnosis fact, associated with the Claim, exists and its code is bound to the variable '$dcode'."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Code Group Membership",
+            "source": "CodeGroup",
+            "expression": "name==\"Antenatal-Screening ICD_10\",containsCode($dcode)",
+            "natural_language": "A CodeGroup fact exists with the name 'Antenatal-Screening ICD_10' AND this CodeGroup contains the diagnosis code captured from the Diagnosis fact."
+          }
+        ]
+      },
+      "condition_summary": "The rule fires if a ControlRank fact meets specific type and rank criteria, a Context fact is one of several specified types, the Header's receiver ID is not null and is in a predefined list, the Claim's provider ID is not 'DHA-F-0000687', an Activity exists with no prior authorization ID and a positive net amount, and a Diagnosis associated with the Claim has a code that is part of the 'Antenatal-Screening ICD_10' CodeGroup.",
+      "trigger_explanation": "This rule fires when all of the following conditions are met: (1) a ControlRank fact indicates a SEVERE type or negative type/rank, (2) the current Context is one of DataEntry, Coding, Auditing, Billing, Submission, or Physician, (3) the claim's receiver ID is valid and among a specific list of payers, (4) the claim's provider ID is not 'DHA-F-0000687', (5) an activity exists without a prior authorization ID and has a positive net amount, AND (6) a diagnosis code associated with the claim is found within the 'Antenatal-Screening ICD_10' code group.",
+      "outcome": {
+        "target": "Diagnosis",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": null
+      },
+      "dependencies": {
+        "code_groups": [
+          "Antenatal-Screening ICD_10"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Outcome short_message is dynamically constructed.",
+          "Outcome long_message is dynamically constructed (empty string)."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J662.01_Maternity_Approval_ICD'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==37))\nexists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID in(\"@Tawuniya\",\"INS096\",\"TPA027\",\"TPA025\",\"TPA038\",\"INS005\",\"C014\",\"TPA006\",\"C003\",\"TPA005\",\"C010\",\n\t\"TPA016\",\"A005\",\"INS032\",\"A012\",\"INS053\",\"A025\",\"INS038\",\"INS830\",\"C008\",\"TPA013\",\"C015\",\"TPA003\",\n\t\"C009\",\"TPA011\",\"C002\",\"TPA002\",\"TPA033\",\"TPA021\",\"TPA008\",\"C013\",\"TPA032\",\"C021\"))\n\t$c:Claim(providerID != \"DHA-F-0000687\")\n\texists(Activity(priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0))\n\t$d:Diagnosis($dcode:code)from  $c.diagnosis\t\n\texists(CodeGroup(name==\"Antenatal-Screening ICD_10\",containsCode($dcode)))\nthen \n\t$d.addOutcome(Severity.SEVERE,drools.getRule().getName(),\n\t\"Maternity ICD Code [\"+$dcode+\"] requires approval for this insurance\",\n\t\"\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J662.02",
+      "rule_name": "J662.02_Maternity_Approval_ICD_NURON",
+      "package_name": "authorization",
+      "rule_level": "Activity",
+      "severity": "SEVERE",
+      "rule_description": "This rule requires prior approval for maternity-related trade drug activities when specific technical controls are met, and the claim, provider, payer, and diagnosis conditions align with Neuron Protocol requirements.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==37",
+            "natural_language": "A ControlRank fact must exist where its type is SEVERE or less than 0, AND its rank is less than 0 or equal to 37."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician",
+            "natural_language": "A Context fact must exist where its name is DataEntry, Coding, Auditing, Billing, Submission, or Physician."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!= null,receiverID in(\"C005\",\"TPA001\")",
+            "natural_language": "A Header fact must exist where its receiver ID is not null AND its receiver ID is one of 'C005' or 'TPA001'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Details",
+            "source": "Claim",
+            "expression": "providerID not in ( \"DHA-F-0000687\",\"DHA-F-0001219\"),payerID==null || (payerID!=null && payerID not in(\"INS028\",\"A010\",\"INS014\",\"A009\"))",
+            "natural_language": "A Claim fact must exist where its provider ID is not 'DHA-F-0000687' or 'DHA-F-0001219' AND its payer ID is null OR (its payer ID is not null AND its payer ID is not 'INS028', 'A010', 'INS014', or 'A009')."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Details",
+            "source": "Activity",
+            "expression": "type==CodeType.TRADE_DRUG,priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0",
+            "natural_language": "An Activity fact must exist where its type is TRADE_DRUG AND its prior authorization ID is null or its trimmed length is less than or equal to 0 AND its net amount is greater than 0."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Diagnosis/Code Group",
+            "source": "accumulate",
+            "expression": "java.util.List(size>0) from accumulate(Diagnosis($dcode:code)from  $c.diagnosis\n\tand\n\tCodeGroup( name in (\"Maternity_1st tri_ICD10\", \"Antenatal-Screening ICD_10\",\"Maternity_2nd&3rd tri_ICD10\",\n\t\"Maternity_2nd_tri_ICD10\", \"Pregnancy_ICD10\"), containsCode($dcode))\n\t,collectList($dcode))",
+            "natural_language": "There must be at least one diagnosis code associated with the claim (bound as '$c') that is contained within any of the CodeGroups named 'Maternity_1st tri_ICD10', 'Antenatal-Screening ICD_10', 'Maternity_2nd&3rd tri_ICD10', 'Maternity_2nd_tri_ICD10', or 'Pregnancy_ICD10'."
+          }
+        ]
+      },
+      "condition_summary": "The rule applies when specific technical controls are met, the claim header has a valid receiver ID, the claim is not from certain providers or payers, an activity is a trade drug without prior authorization and has a positive net amount, AND the claim includes a diagnosis code belonging to one of the specified maternity-related ICD10 code groups.",
+      "trigger_explanation": "This rule fires when a ControlRank fact exists with specific type and rank, AND a Context fact exists with a specific name (DataEntry, Coding, Auditing, Billing, Submission, or Physician), AND a Header fact exists with a non-null receiver ID that is 'C005' or 'TPA001', AND a Claim fact exists where its provider ID is not 'DHA-F-0000687' or 'DHA-F-0001219' AND its payer ID is null OR (not null AND not 'INS028', 'A010', 'INS014', or 'A009'), AND an Activity fact exists that is a TRADE_DRUG, has no prior authorization ID, and a net amount greater than 0, AND the claim's diagnoses include at least one code from the 'Maternity_1st tri_ICD10', 'Antenatal-Screening ICD_10', 'Maternity_2nd&3rd tri_ICD10', 'Maternity_2nd_tri_ICD10', or 'Pregnancy_ICD10' CodeGroups.",
+      "outcome": {
+        "target": "Activity",
+        "severity": "SEVERE",
+        "short_message": "As per Neuron Protocol, Maternity Services and Medications require approval.",
+        "long_message": ""
+      },
+      "dependencies": {
+        "code_groups": [
+          "Maternity_1st tri_ICD10",
+          "Antenatal-Screening ICD_10",
+          "Maternity_2nd&3rd tri_ICD10",
+          "Maternity_2nd_tri_ICD10",
+          "Pregnancy_ICD10"
+        ],
+        "external_data_required": false,
+        "other_references": [
+          "CodeType.TRADE_DRUG",
+          "Severity.iSEVERE",
+          "Context.DataEntry",
+          "Context.Coding",
+          "Context.Auditing",
+          "Context.Billing",
+          "Context.Submission",
+          "Context.Physician"
+        ]
+      },
+      "extraction_quality": {
+        "status": "schema_valid",
+        "requires_review": false,
+        "review_reasons": []
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J662.02_Maternity_Approval_ICD_NURON'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==37))\nexists(Context(name==Context.DataEntry||name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission||name==Context.Physician))\n\tHeader(receiverID!= null,receiverID in(\"C005\",\"TPA001\"))\n\t$c:Claim(providerID not in ( \"DHA-F-0000687\",\"DHA-F-0001219\"),\n\tpayerID==null || (payerID!=null && payerID not in(\"INS028\",\"A010\",\"INS014\",\"A009\")))\n\t$a:Activity(type==CodeType.TRADE_DRUG,priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0)\n\t\n\tjava.util.List(size>0) from accumulate(\n\tDiagnosis($dcode:code)from  $c.diagnosis\n\tand\n\tCodeGroup( name in (\"Maternity_1st tri_ICD10\", \"Antenatal-Screening ICD_10\",\"Maternity_2nd&3rd tri_ICD10\",\n\t\"Maternity_2nd_tri_ICD10\", \"Pregnancy_ICD10\"), containsCode($dcode))\n\t,collectList($dcode))\n         \nthen\n\t$a.addOutcome(Severity.SEVERE,drools.getRule().getName(),\n\t\"As per Neuron Protocol, Maternity Services and Medications require approval.\",\"\");\n\nend"
+      }
+    },
+    {
+      "rule_id": "J662.03",
+      "rule_name": "J662.03_Maternity_Approval_ICD_SKGH",
+      "package_name": "authorization",
+      "rule_level": "Diagnosis",
+      "severity": "SEVERE",
+      "rule_description": "This rule identifies maternity-related diagnoses from the 'Antenatal-Screening ICD_10' code group, for specific providers and receiver IDs, when no prior authorization exists for associated activities with a positive net amount. It flags these diagnoses as requiring approval, with a note about Sharjah Government policy holders.",
+      "conditions": {
+        "logical_operator": "AND",
+        "groups": [
+          {
+            "condition_id": "C01",
+            "category": "Technical Control",
+            "source": "ControlRank",
+            "expression": "type==Severity.iSEVERE||type<0,rank<0||rank==37",
+            "natural_language": "A ControlRank fact exists where its type is SEVERE or less than 0, AND its rank is less than 0 or exactly 37."
+          },
+          {
+            "condition_id": "C02",
+            "category": "Technical Control",
+            "source": "Context",
+            "expression": "name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission",
+            "natural_language": "A Context fact exists where its name is Coding, Auditing, Billing, or Submission."
+          },
+          {
+            "condition_id": "C03",
+            "category": "Claim Header",
+            "source": "Header",
+            "expression": "receiverID!=null,receiverID==\"INS020\"",
+            "natural_language": "A Header fact exists where its receiver ID is not null AND is exactly 'INS020'."
+          },
+          {
+            "condition_id": "C04",
+            "category": "Claim Provider",
+            "source": "Claim",
+            "expression": "providerID == \"MOH-F-1000342\" ||providerID ==\"5401\"",
+            "natural_language": "A Claim fact exists where its provider ID is 'MOH-F-1000342' OR '5401'."
+          },
+          {
+            "condition_id": "C05",
+            "category": "Activity Authorization",
+            "source": "Activity",
+            "expression": "priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0",
+            "natural_language": "An Activity fact exists where its prior authorization ID is null or empty (after trimming whitespace) AND its net amount is greater than 0."
+          },
+          {
+            "condition_id": "C06",
+            "category": "Diagnosis Code",
+            "source": "Diagnosis (from Claim.diagnosis)",
+            "expression": "$dcode:code",
+            "natural_language": "A Diagnosis fact exists, associated with the Claim, and its code is captured as $dcode."
+          },
+          {
+            "condition_id": "C07",
+            "category": "Diagnosis Code Group",
+            "source": "CodeGroup",
+            "expression": "name==\"Antenatal-Screening ICD_10\",containsCode($dcode)",
+            "natural_language": "A CodeGroup named 'Antenatal-Screening ICD_10' exists AND it contains the diagnosis code ($dcode) from the associated Diagnosis fact."
+          }
+        ]
+      },
+      "condition_summary": "This rule applies if specific technical control and context conditions are met, AND the claim header's receiver ID is 'INS020', AND the claim's provider ID is 'MOH-F-1000342' or '5401', AND there is an activity with no prior authorization and a positive net amount, AND a diagnosis code from the claim's diagnoses is found within the 'Antenatal-Screening ICD_10' code group.",
+      "trigger_explanation": "The rule fires when a ControlRank fact meets specific type/rank criteria, a Context fact is for Coding, Auditing, Billing, or Submission, a Header fact has receiverID 'INS020', a Claim has providerID 'MOH-F-1000342' or '5401', an Activity has no prior authorization and a positive net amount, AND a Diagnosis associated with that Claim has a code present in the 'Antenatal-Screening ICD_10' CodeGroup.",
+      "outcome": {
+        "target": "Diagnosis",
+        "severity": "SEVERE",
+        "short_message": null,
+        "long_message": "All maternity services require preapproval except Government of Sharjah policy holder members “Sharjah Government, Sharjah Police“, etc.,. Sharjah govt accounts requires approval when amount exceeds AED 500 excluding consultation."
+      },
+      "dependencies": {
+        "code_groups": [
+          "Antenatal-Screening ICD_10"
+        ],
+        "external_data_required": false,
+        "other_references": []
+      },
+      "extraction_quality": {
+        "status": "needs_review",
+        "requires_review": true,
+        "review_reasons": [
+          "Short message is dynamically constructed."
+        ]
+      },
+      "source": {
+        "file": "authorization",
+        "dialect": "Unknown",
+        "original_drl": "rule 'J662.03_Maternity_Approval_ICD_SKGH'\ndialect 'mvel'\nwhen\nexists(ControlRank(type==Severity.iSEVERE||type<0,rank<0||rank==37))\nexists(Context(name==Context.Coding||name==Context.Auditing||name==Context.Billing||name==Context.Submission))\n\tHeader(receiverID!=null,receiverID==\"INS020\")\n\t$c:Claim(providerID == \"MOH-F-1000342\" ||providerID ==\"5401\")\n\texists( Activity( priorAuthorizationID==null || priorAuthorizationID.trim.length<=0,net>0) )\n\t$d:Diagnosis($dcode:code)from  $c.diagnosis\n\texists(CodeGroup(name==\"Antenatal-Screening ICD_10\",containsCode($dcode)))\nthen \n\t$d.addOutcome(Severity.SEVERE,drools.getRule().getName(),\n\t\n\t\"Maternity diagnosis [\"+$dcode+\"] requires approval. Kindly bypass if Sharjah Govt Policy holder.\",\n\t\"All maternity services require preapproval except Government of Sharjah policy holder members Sharjah Government, Sharjah Police, etc.,. Sharjah govt accounts requires approval when amount exceeds AED 500 excluding consultation.\");\t\n\nend"
+      }
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "THYNK Rule Knowledge Record",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "rule_name",
+    "package_name",
+    "rule_level",
+    "severity",
+    "rule_description",
+    "conditions",
+    "condition_summary",
+    "trigger_explanation",
+    "outcome",
+    "dependencies",
+    "extraction_quality",
+    "source"
+  ],
+  "properties": {
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rule_name": {
+      "type": "string"
+    },
+    "package_name": {
+      "type": "string"
+    },
+    "rule_level": {
+      "enum": [
+        "Activity",
+        "Claim",
+        "Diagnosis",
+        "Patient",
+        "Unknown"
+      ]
+    },
+    "severity": {
+      "type": "string"
+    },
+    "rule_description": {
+      "type": "string"
+    },
+    "conditions": {
+      "type": "object",
+      "required": [
+        "logical_operator",
+        "groups"
+      ],
+      "properties": {
+        "logical_operator": {
+          "enum": [
+            "AND",
+            "OR",
+            "MIXED",
+            "UNKNOWN"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "condition_summary": {
+      "type": "string"
+    },
+    "trigger_explanation": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "object"
+    },
+    "dependencies": {
+      "type": "object"
+    },
+    "extraction_quality": {
+      "type": "object"
+    },
+    "source": {
+      "type": "object"
+    }
+  }
+}
