@@ -1,4 +1,6 @@
 import json
+import json
+import threading
 import traceback
 from typing import Any, Dict, Optional
 
@@ -180,6 +182,12 @@ class AnalystService:
         # Create session
         session_id = self.session_manager.create_session(claim_intelligence)
 
+        # ── Fire agent pipeline in background (Option B) ──────
+        # Runs asynchronously — never blocks session creation or summary.
+        # Results stored under claim_intelligence["agent_analysis"].
+        if self.retriever is not None:
+            self._run_agent_pipeline_async(session_id, claim_intelligence, region)
+
         # --------------------------------------------------------
         # Generate initial summary if requested
         # --------------------------------------------------------
@@ -212,6 +220,100 @@ class AnalystService:
             initial_summary = None
 
         return session_id, initial_summary
+
+    # ============================================================
+    # BACKGROUND AGENT PIPELINE (Option B)
+    # ============================================================
+
+    def _run_agent_pipeline_async(
+        self,
+        session_id:         str,
+        claim_intelligence: Dict[str, Any],
+        region:             str,
+    ) -> None:
+        """
+        Fire-and-forget: run the 3-agent pipeline in a background thread.
+        Results are stored back into the session's claim intelligence
+        under the key 'agent_analysis'.
+
+        Never raises — all failures are caught and logged.
+        """
+        def _run():
+            try:
+                print(f"[AgentPipeline] Starting for session {session_id} (region: {region.upper()})")
+
+                from .agent.orchestrator import SMEOrchestrator
+
+                orch = SMEOrchestrator.from_config(region=region, top_k=6)
+
+                # Build compact context strings for the agents
+                claim      = claim_intelligence.get("claim", {})
+                prediction = claim_intelligence.get("prediction", {})
+                shap       = claim_intelligence.get("top_shap_contributions", [])
+
+                claim_context = json.dumps({
+                    "claim_id":               claim.get("claim_id"),
+                    "primary_diagnosis_code": claim.get("primary_diagnosis_code"),
+                    "encounter_type":         claim.get("encounter_type"),
+                    "payer_classification":   claim.get("payer_classification"),
+                    "facility_type":          claim.get("facility_type"),
+                    "patient_age":            claim.get("patient_age"),
+                    "gender":                 claim.get("gender"),
+                }, indent=2)
+
+                predictions_str = json.dumps({
+                    "claim_risk_level":          prediction.get("claim_risk_level"),
+                    "claim_denial_probability":  prediction.get("claim_denial_probability_pct"),
+                    "denied_activities": [
+                        {
+                            "activity_code":          a.get("activity_code"),
+                            "denial_probability":     a.get("denial_probability"),
+                            "predicted_denial_reason": a.get("predicted_denial_reason"),
+                        }
+                        for a in prediction.get("activity_predictions", [])
+                        if a.get("predicted_denial")
+                    ],
+                }, indent=2)
+
+                shap_str = json.dumps([
+                    {"feature": d.get("feature"), "shap_value": d.get("shap_value"),
+                     "direction": d.get("direction")}
+                    for d in shap[:8]
+                ], indent=2)
+
+                # Run the full 3-agent pipeline
+                result = orch.run(claim_context, predictions_str, shap_str)
+
+                # Store results back into the session's claim intelligence
+                ci = self.session_manager.get_claim_intelligence(session_id)
+                if isinstance(ci, dict):
+                    ci["agent_analysis"] = {
+                        "status":          "completed",
+                        "region":          region,
+                        "rule_matching":   result.get("rule_matching"),
+                        "gap_analysis":    result.get("gap_analysis"),
+                        "sme_analysis":    result.get("sme_analysis"),
+                        "retrieved_rules": result.get("knowledge_base", {}).get("retrieved_rules_count", 0),
+                    }
+                    self.session_manager.update_claim_intelligence(session_id, ci)
+                    print(f"[AgentPipeline] Completed for session {session_id} — "
+                          f"rules={result.get('knowledge_base', {}).get('retrieved_rules_count', 0)} "
+                          f"gaps={len(result.get('gap_analysis', {}).get('gaps', []))}")
+
+            except Exception as exc:
+                print(f"[AgentPipeline] Failed for session {session_id}: {exc}")
+                traceback.print_exc()
+                # Store failure status so frontend can show it
+                try:
+                    ci = self.session_manager.get_claim_intelligence(session_id)
+                    if isinstance(ci, dict) and "agent_analysis" not in ci:
+                        ci["agent_analysis"] = {"status": "failed", "error": str(exc)}
+                        self.session_manager.update_claim_intelligence(session_id, ci)
+                except Exception:
+                    pass
+
+        t = threading.Thread(target=_run, daemon=True)
+        t.start()
 
     # ============================================================
     # CHAT

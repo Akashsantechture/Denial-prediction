@@ -331,6 +331,9 @@ class SessionManager:
 
             evidence.evidence = claim_intelligence
 
+            from sqlalchemy.orm.attributes import flag_modified
+            flag_modified(evidence, "evidence")
+
             db.commit()
 
             print(

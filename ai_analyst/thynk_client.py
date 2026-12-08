@@ -39,8 +39,18 @@ _clients_lock = __import__('threading').Lock()
 def _get_client(region: str) -> ThynkClient:
     with _clients_lock:
         if region not in _clients:
-            _clients[region] = ThynkClient(timeout=30, refresh_buffer_seconds=600)
+            _clients[region] = ThynkClient(timeout=30, refresh_buffer_seconds=60)
         return _clients[region]
+
+
+def clear_token_cache(region: str = None) -> None:
+    """Force clear cached tokens. Call if tokens have expired unexpectedly."""
+    with _clients_lock:
+        targets = [region] if region else list(_clients.keys())
+        for r in targets:
+            if r in _clients:
+                _clients[r].tokens.clear()
+                print(f"[ThynkClient] Token cache cleared for region: {r.upper()}")
 
 
 def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dict[str, Any]:

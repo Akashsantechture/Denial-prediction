@@ -4,6 +4,9 @@ venv/
 env/
 ENV/
 .virtualenv/
+# -----------agent_skills----------
+./agent_skills
+/agent_skills
 
 # --- Python Cache & Bytecode ---
 __pycache__/

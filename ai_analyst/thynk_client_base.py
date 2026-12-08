@@ -83,10 +83,20 @@ class ThynkClient:
             elif cfg["token_ttl_seconds"]:
                 exp = now + cfg["token_ttl_seconds"]
             else:
-                # UAE lifetime has not been confirmed. Require an explicit env TTL
-                # or re-login per process start; this fallback is intentionally short.
-                exp = now + 15 * 60
-                log.warning("UAE token expiry unknown; using 15-minute temporary cache. Confirm TTL with THYNK.")
+                # Fallback: 1 hour — conservative but safe
+                exp = now + 3600
+                log.warning(
+                    "THYNK %s token expiry not in JWT or response — "
+                    "defaulting to 1-hour cache. Set THYNK_%s_TOKEN_TTL_SECONDS to override.",
+                    region.upper(), region.upper()
+                )
+
+        log.info(
+            "THYNK %s login OK — token expires in %.0f seconds (at %s)",
+            region.upper(),
+            (exp - now) if exp else -1,
+            time.strftime("%H:%M:%S", time.localtime(exp)) if exp else "unknown"
+        )
         return CachedToken(token, exp)
 
     def _get_token(self, region, cfg, force=False):
@@ -94,11 +104,32 @@ class ThynkClient:
         with self._lock(key):
             cached = self.tokens.get(key)
             now = time.time()
+
+            # Token is valid if: not forced, cached exists, AND either
+            # has no expiry OR is more than refresh_buffer seconds from expiry
+            # Use 60s buffer (not 600s) — tokens can be short-lived
             if (not force and cached and
-                (cached.expires_at is None or now < cached.expires_at - self.refresh_buffer)):
+                (cached.expires_at is None or now < cached.expires_at - 60)):
+                log.debug(
+                    "THYNK token cache HIT region=%s expires_in=%.0fs",
+                    region, (cached.expires_at - now) if cached.expires_at else -1
+                )
                 return cached.value
+
+            # Token missing, expired, or force refresh
+            if cached and cached.expires_at:
+                log.info(
+                    "THYNK token refresh region=%s reason=%s",
+                    region,
+                    "forced" if force else
+                    "expired" if now >= cached.expires_at else "pre-expiry buffer"
+                )
             fresh = self._login(region, cfg)
             self.tokens[key] = fresh
+            log.info(
+                "THYNK token acquired region=%s expires_in=%.0fs",
+                region, (fresh.expires_at - now) if fresh.expires_at else -1
+            )
             return fresh.value
 
     def validate_claim(self, claim_payload: dict, region: str, params_override=None):

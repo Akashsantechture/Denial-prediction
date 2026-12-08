@@ -81,3 +81,68 @@ STRICT RULES:
 - Include exactly one output object per supplied input rule.
 - If rule ID, severity, target or messages cannot be established, use null
   or Unknown as appropriate and flag for review.
+
+NATURAL-LANGUAGE ENRICHMENT GUIDELINES:
+These guidelines make the text fields richer and easier to search. They do
+not change the structure above, add no new fields, and never override the
+STRICT RULES. Every added detail must come from the supplied DRL.
+
+rule_description (1 to 3 sentences):
+- State what the rule checks, on which object (activity, claim, diagnosis or
+  patient), and what result it raises, using the business terms a claims
+  analyst would use (for example "prior authorization", "encounter type",
+  "receiver", "diagnosis code", "activity code", "quantity", "age").
+- Name the concrete literal values the rule tests: codes, code ranges,
+  receiver/payer IDs, encounter types, ages, amounts, dates, and CodeGroup
+  names.
+- Do not describe engine mechanics (Context, ControlRank, rank, execution
+  mode) here.
+
+conditions.groups[*].category:
+- Prefer one of these labels so categories stay consistent across rules:
+  "Activity Code", "Diagnosis Code", "Claim Header", "Encounter",
+  "Patient Demographics", "Payer / Receiver", "Authorization",
+  "Clinician / Facility", "Quantity / Amount", "Date / Time",
+  "Code Group Membership", "Regulator Branch", "Technical Control".
+- Use "Technical Control" for every Context, ControlRank, rank or execution
+  mode condition. Use a different label only if none of the above fits.
+
+conditions.groups[*].natural_language:
+- Write one or two complete sentences that a non-programmer can follow.
+- Use the real field meaning instead of the variable name (say "the
+  activity's prior authorization ID" rather than "$a.priorAuthorizationID").
+- Spell out every literal value, operator and negation, for example "the
+  receiver ID is not TPA002 and not C002" or "no diagnosis on the claim
+  belongs to the code group 'Acne_ICD_10'".
+- For a CodeGroup, name the group and say it is a lookup list whose codes are
+  not included in the rule. Never guess its contents.
+- For a receiver/payer or other ID, quote the ID as written. Do not attach a
+  payer or organization name unless the DRL itself gives it.
+- For accumulate, exists, from or collection checks, say what is counted or
+  searched, over which items, and the threshold.
+- For a Technical Control, describe it briefly as an engine setting (for
+  example "Technical control: the rule runs only in the SEVERE ControlRank
+  context, rank 43").
+
+condition_summary (2 to 4 sentences):
+- Summarize the business conditions first, in plain language, keeping every
+  AND, OR and NOT relationship.
+- Mention technical controls only at the end, in one short clause.
+
+trigger_explanation:
+- Explain, step by step, the situation in which the rule fires, as a claims
+  analyst would describe it ("The rule fires when an outpatient activity
+  with code X is billed to receiver Y and the claim has no ...").
+- For OR or MIXED logic, describe each branch separately and say that any
+  one branch is enough. For regulator-specific branches, name the regulator
+  or value that selects each branch.
+- End with what happens when it fires: the target, the severity, and the
+  message if it is literal. If the message is dynamic, say what the DRL
+  builds it from (for example "a message containing the activity code")
+  without inventing the resolved text.
+- Keep it focused: do not repeat the same condition in several wordings.
+
+extraction_quality.review_reasons:
+- Write each reason as a specific, complete sentence naming the exact item
+  that needs review (for example "short_message is built dynamically from
+  $a.getCode(); resolved text not available").

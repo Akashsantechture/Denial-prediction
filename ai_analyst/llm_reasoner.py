@@ -813,10 +813,20 @@ When RETRIEVED RULEBOOK CONTEXT is present:
 - Label as [RAG · Rule Lookup]
 - If multiple denied activities map to the same rule, address all of them under one rule reference
 
+If claim_intelligence contains an 'agent_analysis' key with status='completed',
+use it as additional structured evidence alongside the model and Thynk data:
+- agent_analysis.rule_matching.findings — which rules were found applicable and confirmed violated
+- agent_analysis.gap_analysis.gaps — conditions the model flagged that no existing rule covers
+- agent_analysis.sme_analysis.corrective_actions — specific fix steps already computed
+- agent_analysis.sme_analysis.uncovered_conditions — proposed new rules pending SME approval
+Label findings from this source as [Agent Analysis] when citing them.
+If agent_analysis.status is 'pending' or absent, do not mention it.
+
 SOURCE LABELLING — apply to every factual claim:
 **[Model]** — XGBoost prediction, SHAP values, claim facts
 **[Thynk]** — thynk_validation block (cite the exact ruleId)
 **[RAG · Rule Lookup]** — RETRIEVED RULEBOOK CONTEXT only
+**[Agent Analysis]** — agent_analysis block (rule_matching, gap_analysis, sme_analysis)
 
 NEVER use [RAG · Rule Lookup] when RETRIEVED RULEBOOK CONTEXT is absent.
 

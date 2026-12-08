@@ -55,6 +55,7 @@ const Chat = (() => {
   let _sessionId     = null;
   let _mode          = 'INACTIVE';
   let _thynkData     = null;   // thynk_validation from session response
+  let _agentData     = null;   // agent pipeline result (async)
 
   // ── DOM helpers ──────────────────────────────────────────────────────
   const _el    = id => document.getElementById(id);
@@ -697,7 +698,19 @@ ${drivers}`;
       _mode = 'LLM';
       if (sr.thynk_validation) {
         _thynkData = sr.thynk_validation;
+        // Thynk data is now ready — update the tab if it's already open
+        if (typeof ThynkTab !== 'undefined') ThynkTab.renderFromChat();
       }
+      // Poll for agent pipeline results (async backend, completes ~20s)
+      _pollAgentAnalysis(sr.session_id);
+
+      // Show a subtle "deeper analysis running" indicator
+      const agentPending = document.createElement('div');
+      agentPending.id    = 'agent-pending-indicator';
+      agentPending.className = 'chat-message-system';
+      agentPending.textContent = '⏳ Running deep rule analysis in background...';
+      _msgs()?.appendChild(agentPending);
+      _msgs().scrollTop = _msgs().scrollHeight;
 
       if (sr.initial_summary) {
         // Replace the placeholder greeting with the AI-generated summary
@@ -762,7 +775,7 @@ ${drivers}`;
   function clear() {
     if (_sessionId) AnalystAPI.deleteSession(_sessionId);
     _payload = null; _result = null; _contributions = [];
-    _sessionId = null; _mode = 'INACTIVE'; _thynkData = null;
+    _sessionId = null; _mode = 'INACTIVE'; _thynkData = null; _agentData = null;
     const el = _msgs();
     if (el) el.innerHTML = '';
     _idle()?.classList.remove('hidden');
@@ -772,5 +785,122 @@ ${drivers}`;
     _updateBadge();
   }
 
-  return { init, send, clear, getThynkData: () => _thynkData };
+  // ── Agent pipeline poller ────────────────────────────────────────────
+  // Polls GET /analyst/session/{id}/agent-analysis every 5s until completed.
+  // Max 10 attempts (50s). Stores result in _agentData and renders in chat.
+  async function _pollAgentAnalysis(sessionId, attempt = 0) {
+    if (!sessionId || attempt >= 10) return;
+    try {
+      const data = await AnalystAPI.agentAnalysis(sessionId);
+      if (!data) return;
+
+      if (data.status === 'pending') {
+        setTimeout(() => _pollAgentAnalysis(sessionId, attempt + 1), 5000);
+        return;
+      }
+
+      if (data.status === 'failed') {
+        document.getElementById('agent-pending-indicator')?.remove();
+        console.warn('[Chat] Agent analysis failed:', data.error);
+        return;
+      }
+
+      // status === 'completed'
+      _agentData = data;
+      console.log('[Chat] Agent analysis ready — rules:', data.retrieved_rules,
+                  'gaps:', data.gap_analysis?.gaps?.length ?? 0);
+      document.getElementById('agent-pending-indicator')?.remove();
+      _renderAgentAnalysis(data);
+    } catch (_) {}
+  }
+
+  // ── Render agent analysis as a chat bubble ───────────────────────────
+  function _renderAgentAnalysis(data) {
+    const el = _msgs();
+    if (!el) return;
+    _idle()?.classList.add('hidden');
+
+    const rm    = data.rule_matching  || {};
+    const ga    = data.gap_analysis   || {};
+    const sme   = data.sme_analysis   || {};
+
+    const findings = (rm.findings || []).filter(f => f.violation);
+    const gaps     = ga.gaps || [];
+    const actions  = sme.corrective_actions || [];
+    const proposed = sme.uncovered_conditions || [];
+
+    // Nothing meaningful to show
+    if (!findings.length && !gaps.length && !actions.length) return;
+
+    let html = '';
+
+    // ── Confirmed violations ──────────────────────────────
+    if (findings.length) {
+      html += `<p><strong>Rule Violations Confirmed</strong></p><ul>`;
+      findings.forEach(f => {
+        html += `<li><code>${f.rule_id}</code> — ${f.explanation || f.affected_object || ''}`;
+        if (f.severity) html += ` <em>(${f.severity})</em>`;
+        html += `</li>`;
+      });
+      html += `</ul>`;
+    }
+
+    // ── Knowledge gaps ───────────────────────────────────
+    if (gaps.length) {
+      html += `<p><strong>Knowledge Gaps Identified</strong></p><ul>`;
+      gaps.forEach(g => {
+        html += `<li>${g.condition} — ${g.risk_reason}`;
+        if (g.existing_rule_coverage) html += ` <em>[${g.existing_rule_coverage.replace(/_/g,' ')}]</em>`;
+        html += `</li>`;
+      });
+      html += `</ul>`;
+    }
+
+    // ── Corrective actions ───────────────────────────────
+    if (actions.length) {
+      html += `<p><strong>Corrective Actions</strong></p><ol>`;
+      actions.forEach(a => { html += `<li>${a}</li>`; });
+      html += `</ol>`;
+    }
+
+    // ── Proposed new conditions ──────────────────────────
+    if (proposed.length) {
+      html += `<p><strong>Proposed New Rules <em>(Pending SME Approval)</em></strong></p><ul>`;
+      proposed.forEach(p => {
+        html += `<li><strong>${p.condition_name}</strong> [${p.severity}] — ${p.business_problem}`;
+        if (p.source_status) html += ` <em>${p.source_status.replace(/_/g,' ')}</em>`;
+        html += `</li>`;
+      });
+      html += `</ul>`;
+    }
+
+    // Approval status badge
+    const statusColors = {
+      READY_FOR_SME_REVIEW:      'var(--color-medium)',
+      NEEDS_MORE_EVIDENCE:       'var(--color-text-muted)',
+      NO_NEW_CONDITION_REQUIRED: 'var(--color-low)',
+    };
+    const approvalStatus = sme.approval_status || '';
+    const statusColor    = statusColors[approvalStatus] || 'var(--color-text-muted)';
+
+    const div = document.createElement('div');
+    div.className = 'chat-bubble assistant initial-summary';
+    div.innerHTML = `
+      <p style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:.5rem;">
+        Deep Analysis — Agent Pipeline
+      </p>
+      ${html}
+      ${approvalStatus ? `
+      <p style="margin-top:.6rem;font-size:.72rem;
+                color:${statusColor};font-weight:600;">
+        Status: ${approvalStatus.replace(/_/g,' ')}
+      </p>` : ''}
+      <p class="chat-rag-notice">✦ Structured analysis by Rule Matching · Gap Analyser · SME Agent</p>
+    `;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  return { init, send, clear, getThynkData: () => _thynkData, getAgentData: () => _agentData };
 })();

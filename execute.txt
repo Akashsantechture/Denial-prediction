@@ -1,1 +1,2 @@
 uvicorn ai_analyst.main:app --reload --port 8060
+uvicorn main:app --reload --port 8000 

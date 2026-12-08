@@ -66,10 +66,10 @@
       "extracted_json": "C:\\Users\\akash.subramani.SANTECHTURE\\Desktop\\projects\\Denial-prediction\\Thynk\\thynk_rule_converter\\output\\extracted_rules\\workflow.json"
     }
   ],
-  "converted_rule_count": 20,
+  "converted_rule_count": 40,
   "quality_status_counts": {
-    "needs_review": 14,
-    "schema_valid": 6
+    "needs_review": 28,
+    "schema_valid": 12
   },
   "failed_batches_file": "C:\\Users\\akash.subramani.SANTECHTURE\\Desktop\\projects\\Denial-prediction\\Thynk\\thynk_rule_converter\\output\\checkpoints\\failed_batches.jsonl",
   "final_json": "C:\\Users\\akash.subramani.SANTECHTURE\\Desktop\\projects\\Denial-prediction\\Thynk\\thynk_rule_converter\\output\\thynk_rules_knowledge.json"

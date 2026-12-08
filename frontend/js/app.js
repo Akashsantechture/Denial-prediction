@@ -955,10 +955,8 @@
 
       Chat.init(rawPayload, result, contributions);
 
-      // Pre-render Thynk tab so it's ready when user clicks it
-      if (typeof ThynkTab !== 'undefined') {
-        setTimeout(() => ThynkTab.renderFromChat(), 800);
-      }
+      // Thynk tab is rendered by Chat._initLLM() once session data arrives.
+      // No pre-render here — the tab click handler calls ThynkTab.renderFromChat() on demand.
 
       const firstCpt = lineItemsArray?.[0]?.activity_code ?? lineItemsArray?.[0]?.service_code ?? '';
       Interactions.renderPairsTable(

@@ -710,6 +710,42 @@ def global_rag_browse(
 
 
 # ============================================================
+# AGENT ANALYSIS — GET RESULTS
+# ============================================================
+# GET /analyst/session/{session_id}/agent-analysis
+#
+# Returns the structured agent pipeline results stored
+# asynchronously after session creation.
+# Status values: "pending" | "completed" | "failed"
+# ============================================================
+
+@app.get("/analyst/session/{session_id}/agent-analysis")
+def get_agent_analysis(
+    session_id: str,
+):
+    """
+    Fetch the structured agent analysis for a session.
+    Returns 'pending' while the background pipeline is still running.
+    """
+    try:
+        ci = session_manager.get_claim_intelligence(session_id)
+        if not ci or not isinstance(ci, dict):
+            raise HTTPException(status_code=404, detail="Session not found.")
+
+        agent_result = ci.get("agent_analysis")
+
+        if agent_result is None:
+            return {"status": "pending", "session_id": session_id}
+
+        return {"session_id": session_id, **agent_result}
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+# ============================================================
 # DELETE SESSION
 # ============================================================
 

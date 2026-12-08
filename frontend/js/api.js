@@ -397,5 +397,15 @@ const AnalystAPI = (() => {
     },
   };
 
-  return { createSession, chat, deleteSession, health, stats, globalRag, BASE_URL };
+  async function agentAnalysis(sessionId) {
+    if (!sessionId) return null;
+    try {
+      const r = await _fetchTimeout(
+        `${BASE_URL}/analyst/session/${sessionId}/agent-analysis`
+      );
+      return r.ok ? r.json() : null;
+    } catch (_) { return null; }
+  }
+
+  return { createSession, chat, deleteSession, health, stats, agentAnalysis, globalRag, BASE_URL };
 })();
