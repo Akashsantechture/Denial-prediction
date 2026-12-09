@@ -71,95 +71,13 @@ class AnalystService:
             if self.retriever is None:
                 return None
             try:
-                from .rag.retriever import Retriever, _SHAP_FEATURE_LABELS
+                from .rag.retriever import Retriever
                 region_retriever = Retriever(region=region)
-                query_parts = []
-
-                # -- Layer 2: Activity codes ----------------------
-                activities = claim_intelligence.get("prediction", {}).get("activity_predictions", [])
-                denied = [
-                    a["activity_code"]
-                    for a in activities
-                    if a.get("predicted_denial") and a.get("activity_code")
-                ]
-                if denied:
-                    query_parts.append(f"Denied activities: {', '.join(denied)}")
-
-                all_codes = [a["activity_code"] for a in activities if a.get("activity_code")]
-                non_denied = [c for c in all_codes if c not in denied]
-                if non_denied:
-                    query_parts.append(f"Other billed codes: {', '.join(non_denied)}")
-
-                # -- Layer 3: Diagnosis codes ----------------------
-                claim = claim_intelligence.get("claim", {})
-                dx = claim.get("primary_diagnosis_code", "")
-                if dx:
-                    query_parts.append(f"Primary diagnosis: {dx}")
-
-                sec_dx_seen: set = set()
-                sec_dx_list: list = []
-                for act_data in claim.get("activities", []):
-                    for diag in act_data.get("diagnoses", []):
-                        code = diag.get("diagnosis_code", "")
-                        dtype = (diag.get("diagnosis_type") or "").lower()
-                        if code and code != dx and code not in sec_dx_seen and dtype != "principal":
-                            sec_dx_seen.add(code)
-                            sec_dx_list.append(code)
-                if sec_dx_list:
-                    query_parts.append(f"Secondary diagnoses: {', '.join(sec_dx_list[:6])}")
-
-                # -- Layer 4: ICD clinical category ---------------
-                icd_category = claim.get("icd_category", "")
-                if icd_category and icd_category not in ("Unknown", ""):
-                    query_parts.append(f"Clinical category: {icd_category}")
-
-                # -- Layer 5: Predicted denial reason labels -------
-                reason_labels: list = []
-                for act in activities:
-                    if act.get("predicted_denial") and act.get("predicted_denial_reason"):
-                        label = act["predicted_denial_reason"]
-                        if label and label not in reason_labels:
-                            reason_labels.append(label)
-                if reason_labels:
-                    query_parts.append(f"Predicted denial reasons: {', '.join(reason_labels)}")
-
-                # -- Layer 7: SHAP drivers -------------------------
-                # Note: Thynk runs in parallel here so its result is not yet
-                # available. SHAP drivers are therefore the primary enrichment
-                # signal alongside activity and diagnosis codes.
-                shap_contribs = claim_intelligence.get("top_shap_contributions", [])
-                denial_drivers = [d for d in shap_contribs if d.get("shap_value", 0) > 0]
-                if denial_drivers:
-                    top_labels = []
-                    for driver in denial_drivers[:3]:
-                        feature = driver.get("feature", "")
-                        label = _SHAP_FEATURE_LABELS.get(feature, feature.replace("_", " "))
-                        if label:
-                            top_labels.append(label)
-                    if top_labels:
-                        query_parts.append(f"Model risk factors: {', '.join(top_labels)}")
-
-                    # If nothing else is specific, escalate SHAP to give RAG real signal
-                    if not denied and not dx:
-                        extended = []
-                        for driver in denial_drivers[:5]:
-                            feature = driver.get("feature", "")
-                            label = _SHAP_FEATURE_LABELS.get(feature, feature.replace("_", " "))
-                            val = driver.get("shap_value", 0)
-                            if label:
-                                extended.append(f"{label} (impact {val:+.3f})")
-                        if extended:
-                            query_parts.append(
-                                "Top denial risk drivers: " + "; ".join(extended)
-                            )
-
-                query_text = " | ".join(query_parts) if query_parts else "Claim overview and compliance"
-                print(f"[RAG] Initial query ({region.upper()}): {query_text[:120]}...")
-                rules = region_retriever.query(query_text, top_k=8)
-                if rules:
-                    print(f"[InitialSummary] RAG retrieved rules for region {region.upper()}")
-                else:
-                    print(f"[RAG] No rules above threshold for initial session ({region.upper()}).")
+                # Claim context + SHAP drivers lead the query (rag/claim_query.py).
+                # Thynk runs in parallel here; its fired rules are added by ID
+                # once it returns (see below).
+                rules = region_retriever.search_for_claim(claim_intelligence, top_k=8)
+                print(f"[InitialSummary] RAG retrieved {len(rules)} rules for region {region.upper()}")
                 return rules
             except Exception as exc:
                 print(f"[RAG] Retrieval failed silently: {exc}")
@@ -169,8 +87,8 @@ class AnalystService:
         with ThreadPoolExecutor(max_workers=2) as executor:
             future_thynk = executor.submit(_fetch_thynk)
             future_rag   = executor.submit(_fetch_rag)
-            thynk_data      = future_thynk.result()
-            retrieved_rules = future_rag.result()
+            thynk_data   = future_thynk.result()
+            rag_results  = future_rag.result()
 
         claim_intelligence = dict(claim_intelligence)
         if thynk_data:
@@ -178,6 +96,18 @@ class AnalystService:
         else:
             print(f"[ThynkClient] No Thynk data for claim {claim_id} - session will use model evidence only.")
             claim_intelligence["thynk_validation"] = None
+
+        # Add the rules Thynk fired (with their guideline and logic) to the
+        # claim-driven rules, then format the block for the summary prompt.
+        retrieved_rules = None
+        if rag_results is not None:
+            try:
+                from .rag.retriever import with_thynk_fired_rules
+                from .rag.rule_search import format_rules_block
+                combined = with_thynk_fired_rules(rag_results, claim_intelligence, region=region)
+                retrieved_rules = format_rules_block(combined) if combined else None
+            except Exception as exc:
+                print(f"[RAG] Could not add Thynk-fired rules: {exc}")
 
         # Create session
         session_id = self.session_manager.create_session(claim_intelligence)
@@ -251,15 +181,33 @@ class AnalystService:
                 prediction = claim_intelligence.get("prediction", {})
                 shap       = claim_intelligence.get("top_shap_contributions", [])
 
+                # The agents compare rule conditions (codes, payer/receiver IDs,
+                # diagnoses, approvals, time windows) with claim values, so they
+                # need the activities and identifiers, not just the header.
+                thynk = claim_intelligence.get("thynk_validation") or {}
                 claim_context = json.dumps({
-                    "claim_id":               claim.get("claim_id"),
-                    "primary_diagnosis_code": claim.get("primary_diagnosis_code"),
-                    "encounter_type":         claim.get("encounter_type"),
-                    "payer_classification":   claim.get("payer_classification"),
-                    "facility_type":          claim.get("facility_type"),
-                    "patient_age":            claim.get("patient_age"),
-                    "gender":                 claim.get("gender"),
-                }, indent=2)
+                    **{k: claim.get(k) for k in (
+                        "claim_id", "primary_diagnosis_code", "icd_category",
+                        "encounter_type", "encounter_start", "encounter_end",
+                        "length_of_stay", "patient_age", "gender", "nationality",
+                        "payer_classification", "payer_name", "payer_id",
+                        "receiver_id", "network", "regulator", "facility_type",
+                        "facility_id", "provider_id", "clinician_profession",
+                        "claim_gross", "claim_net",
+                    ) if claim.get(k) not in (None, "")},
+                    "activities": [
+                        {k: a.get(k) for k in (
+                            "activity_code", "activity_description", "activity_type",
+                            "activity_quantity", "activity_net", "activity_start",
+                            "prior_auth_id", "diagnoses",
+                        ) if a.get(k) not in (None, "")}
+                        for a in claim.get("activities") or []
+                    ],
+                    "thynk_fired_rules": [
+                        {k: i.get(k) for k in ("ruleId", "severity", "objectType", "objectId", "shortMessage")}
+                        for i in (thynk.get("all") or [])
+                    ] if thynk.get("found") else [],
+                }, indent=2, default=str)
 
                 predictions_str = json.dumps({
                     "claim_risk_level":          prediction.get("claim_risk_level"),
@@ -282,7 +230,10 @@ class AnalystService:
                 ], indent=2)
 
                 # Run the full 3-agent pipeline
-                result = orch.run(claim_context, predictions_str, shap_str)
+                result = orch.run(
+                    claim_context, predictions_str, shap_str,
+                    claim_intelligence=claim_intelligence,
+                )
 
                 # Store results back into the session's claim intelligence
                 ci = self.session_manager.get_claim_intelligence(session_id)
@@ -341,12 +292,14 @@ class AnalystService:
             try:
                 from .rag.retriever import Retriever
                 region_retriever = Retriever(region=region)
-                query_text = region_retriever.build_query(
+                # Question + claim context + SHAP drivers lead; Thynk fired
+                # rules join by exact ID in at most two slots. top_k=6 leaves
+                # room for claim-driven rules after Thynk and code matches.
+                retrieved_rules = region_retriever.retrieve_for_claim(
+                    claim_intelligence or {},
                     user_message=user_message,
-                    claim_intelligence=claim_intelligence,
+                    top_k=6,
                 )
-                print(f"[RAG] Chat query ({region.upper()}): {query_text[:120]}...")
-                retrieved_rules = region_retriever.query(query_text, top_k=4)
                 if retrieved_rules:
                     rag_used = True
                     print(f"[RAG] Rules retrieved for session {session_id} (region: {region.upper()}).")

@@ -373,23 +373,42 @@ const AnalystAPI = (() => {
 
   // ── Global RAG — Knowledge Base tab only ────────────────────────────
   // Completely separate from the analyst session flow.
+  // filters: { severity, package, payer, regulator, doc_status } (empty = any)
   const globalRag = {
-    async search(query, topK = 10, region = 'uae') {
+    async search(query, { page = 1, limit = 20, filters = {} } = {}, region = 'uae') {
       try {
         const r = await _fetchTimeout(`${BASE_URL}/analyst/global-rag/search`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json', 'X-Region': region },
-          body:    JSON.stringify({ query, top_k: topK }),
+          body:    JSON.stringify({ query, page, limit, ...filters }),
         });
         return r.ok ? r.json() : null;
       } catch (_) { return null; }
     },
-    async browse(region = 'uae', severity = '', page = 1, limit = 20) {
+    async browse(region = 'uae', filters = {}, page = 1, limit = 20) {
       try {
         const params = new URLSearchParams({ page, limit });
-        if (severity) params.set('severity', severity);
+        Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
         const r = await _fetchTimeout(
           `${BASE_URL}/analyst/global-rag/rules?${params}`,
+          { headers: { 'X-Region': region } }
+        );
+        return r.ok ? r.json() : null;
+      } catch (_) { return null; }
+    },
+    async detail(ruleId, region = 'uae') {
+      try {
+        const r = await _fetchTimeout(
+          `${BASE_URL}/analyst/global-rag/rules/${encodeURIComponent(ruleId)}`,
+          { headers: { 'X-Region': region } }
+        );
+        return r.ok ? r.json() : null;
+      } catch (_) { return null; }
+    },
+    async facets(region = 'uae') {
+      try {
+        const r = await _fetchTimeout(
+          `${BASE_URL}/analyst/global-rag/facets`,
           { headers: { 'X-Region': region } }
         );
         return r.ok ? r.json() : null;

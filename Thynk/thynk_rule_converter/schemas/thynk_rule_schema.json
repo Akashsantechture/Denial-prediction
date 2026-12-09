@@ -1,11 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "THYNK Rule Knowledge Record",
+  "description": "One converted THYNK Drools rule. Fields marked 'system' are filled by the converter code, not by the model.",
   "type": "object",
   "required": [
     "rule_id",
     "rule_name",
     "package_name",
+    "region",
     "rule_level",
     "severity",
     "rule_description",
@@ -14,77 +16,126 @@
     "trigger_explanation",
     "outcome",
     "dependencies",
+    "retrieval",
     "extraction_quality",
-    "source"
+    "source",
+    "conversion"
   ],
   "properties": {
     "rule_id": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "description": "system: ID prefix of the rule name, e.g. J384.03",
+      "type": ["string", "null"]
     },
-    "rule_name": {
-      "type": "string"
-    },
-    "package_name": {
-      "type": "string"
-    },
-    "rule_level": {
-      "enum": [
-        "Activity",
-        "Claim",
-        "Diagnosis",
-        "Patient",
-        "Unknown"
-      ]
-    },
-    "severity": {
-      "type": "string"
-    },
-    "rule_description": {
-      "type": "string"
-    },
+    "rule_name": {"description": "system", "type": "string"},
+    "package_name": {"description": "system", "type": "string"},
+    "region": {"description": "system: uae or ksa", "type": "string"},
+    "rule_level": {"enum": ["Activity", "Claim", "Diagnosis", "Patient", "Unknown"]},
+    "severity": {"enum": ["SEVERE", "CRITICAL", "WARNING", "INFO", "dynamic", "Unknown"]},
+    "rule_description": {"type": "string", "minLength": 1},
     "conditions": {
       "type": "object",
-      "required": [
-        "logical_operator",
-        "groups"
-      ],
+      "required": ["logical_operator", "groups"],
       "properties": {
-        "logical_operator": {
-          "enum": [
-            "AND",
-            "OR",
-            "MIXED",
-            "UNKNOWN"
-          ]
-        },
+        "logical_operator": {"enum": ["AND", "OR", "MIXED", "UNKNOWN"]},
         "groups": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "required": ["condition_id", "category", "source", "expression", "natural_language"],
+            "properties": {
+              "condition_id": {"type": "string"},
+              "category": {"type": "string"},
+              "source": {"type": "string"},
+              "expression": {"type": "string"},
+              "natural_language": {"type": "string", "minLength": 1}
+            }
           }
         }
       }
     },
-    "condition_summary": {
-      "type": "string"
-    },
-    "trigger_explanation": {
-      "type": "string"
-    },
+    "condition_summary": {"type": "string", "minLength": 1},
+    "trigger_explanation": {"type": "string", "minLength": 1},
     "outcome": {
-      "type": "object"
+      "type": "object",
+      "required": ["target", "severity", "short_message", "long_message"],
+      "properties": {
+        "target": {"enum": ["Activity", "Claim", "Diagnosis", "Patient", "Unknown"]},
+        "severity": {"enum": ["SEVERE", "CRITICAL", "WARNING", "INFO", "dynamic", "Unknown"]},
+        "short_message": {"type": ["string", "null"]},
+        "long_message": {"type": ["string", "null"]}
+      }
     },
     "dependencies": {
-      "type": "object"
+      "type": "object",
+      "required": ["code_groups", "external_data_required", "other_references"],
+      "properties": {
+        "code_groups": {"type": "array", "items": {"type": "string"}},
+        "external_data_required": {"type": "boolean"},
+        "other_references": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "retrieval": {
+      "description": "Fields written for the RAG: retrieval_text is the text to embed; the rest is filterable metadata.",
+      "type": "object",
+      "required": [
+        "denial_category",
+        "short_message_template",
+        "long_message_template",
+        "codes",
+        "clinical_terms",
+        "keywords",
+        "retrieval_text"
+      ],
+      "properties": {
+        "denial_category": {"type": "string"},
+        "short_message_template": {"type": ["string", "null"]},
+        "long_message_template": {"type": ["string", "null"]},
+        "codes": {
+          "type": "object",
+          "required": ["activity_codes", "diagnosis_codes", "code_ranges", "payer_ids", "other_values"],
+          "properties": {
+            "activity_codes": {"type": "array", "items": {"type": "string"}},
+            "diagnosis_codes": {"type": "array", "items": {"type": "string"}},
+            "code_ranges": {"type": "array", "items": {"type": "string"}},
+            "payer_ids": {"type": "array", "items": {"type": "string"}},
+            "other_values": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "clinical_terms": {"type": "array", "items": {"type": "string"}},
+        "keywords": {"type": "array", "items": {"type": "string"}},
+        "retrieval_text": {"type": "string", "minLength": 1}
+      }
     },
     "extraction_quality": {
-      "type": "object"
+      "type": "object",
+      "required": ["status", "requires_review", "review_reasons"],
+      "properties": {
+        "status": {"enum": ["schema_valid", "needs_review"]},
+        "requires_review": {"type": "boolean"},
+        "review_reasons": {"type": "array", "items": {"type": "string"}},
+        "validation_errors": {"type": "array", "items": {"type": "string"}}
+      }
     },
     "source": {
-      "type": "object"
+      "description": "system",
+      "type": "object",
+      "required": ["file", "dialect", "original_drl"],
+      "properties": {
+        "file": {"type": "string"},
+        "dialect": {"type": "string"},
+        "original_drl": {"type": "string"},
+        "helper_functions": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "conversion": {
+      "description": "system",
+      "type": "object",
+      "required": ["prompt_version", "model", "converted_at"],
+      "properties": {
+        "prompt_version": {"type": "string"},
+        "model": {"type": "string"},
+        "converted_at": {"type": "string"}
+      }
     }
   }
 }

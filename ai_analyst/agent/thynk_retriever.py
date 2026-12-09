@@ -1,39 +1,59 @@
 """
 ai_analyst/agent/thynk_retriever.py
 -----------------------------------
-LangChain retriever over the existing Thynk rule store (ChromaDB).
+LangChain retriever over the Thynk rule store (ChromaDB; UAE "uae_rag").
 
-It reuses the project's Gemini Embedder and rule_store.similarity_search,
-so it searches exactly the same indexed rules as rag/retriever.py, but
-returns LangChain Documents (page_content + metadata) as the agents expect.
+Two ways in:
 
-Unlike rag/retriever.py, errors are NOT swallowed: if embedding or search
-fails, the exception propagates, so a retrieval failure is never mistaken
-for "no applicable rules".
+  retrieve_for_claim(claim_intelligence)
+      The agent pipeline's path. Uses the same claim query and slot logic
+      as rag/retriever.py (rag/claim_query.py, rag/rule_search.py): SHAP
+      drivers with claim values lead, Thynk fired rules support by exact ID,
+      exact code matches fill up to two slots.
+
+  invoke(query)  (LangChain BaseRetriever)
+      Plain semantic search for a free-text query.
+
+Each Document's page_content is the formatted rule block, including the
+rule's Jira documentation (guideline, sub-rule logic, related tickets);
+metadata carries rule_id, source, similarity and the documentation fields.
+
+Unlike rag/retriever.py, embedding and query errors are NOT swallowed, so a
+retrieval failure is never mistaken for "no applicable rules".
 
 Usage:
     retriever = ThynkRuleRetriever(region="uae", top_k=6)
+    docs = retriever.retrieve_for_claim(claim_intelligence)
     docs = retriever.invoke("medical necessity lipid panel E78.5")
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, List
+from typing import Any, Dict, List
 
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from pydantic import PrivateAttr
 
+from ..rag.claim_query import build_claim_query
 from ..rag.embedder import Embedder
-from ..rag.rule_store import _get_collection
+from ..rag.rule_search import format_rule, search_rules_for_claim
+from ..rag.rule_store import _get_collection, _to_result
 
 logger = logging.getLogger(__name__)
 
+# Metadata copied onto each Document (scalar values only).
+_DOC_METADATA_KEYS = (
+    "rule_name", "parent_rule_id", "package_name", "severity", "object_type",
+    "denial_category", "regulator", "payer", "doc_status", "subrule_match",
+    "needs_review", "defining_ticket", "medical_source",
+)
+
 
 class ThynkRuleRetriever(BaseRetriever):
-    """Embed a query with Gemini and return the most similar Thynk rules."""
+    """Embed a query with Gemini and return the most relevant Thynk rules."""
 
     region: str = "uae"
     top_k: int = 6
@@ -45,29 +65,31 @@ class ThynkRuleRetriever(BaseRetriever):
         self.region = self.region.lower()
         self._embedder = Embedder()
 
-    @staticmethod
-    def _to_document(rule_id: str, meta: dict, similarity: float) -> Document:
-        text = "\n".join([
-            f"Rule ID     : {rule_id}",
-            f"Package     : {meta.get('package_name', '')}",
-            f"Severity    : {meta.get('severity', '')}",
-            f"Applies to  : {meta.get('object_type', '')}",
-            f"Title       : {meta.get('title', '')}",
-            f"Issue       : {meta.get('short_message', '')}",
-            f"Full detail : {meta.get('long_message', '')}",
-        ])
-        return Document(
-            page_content=text,
-            metadata={
-                "rule_id": rule_id,
-                "package_name": meta.get("package_name", ""),
-                "severity": meta.get("severity", ""),
-                "object_type": meta.get("object_type", ""),
-                "title": meta.get("title", ""),
-                "similarity": similarity,
-                "region": "",
-            },
+    def _to_document(self, result: Dict[str, Any]) -> Document:
+        meta = result.get("metadata") or {}
+        metadata = {
+            "rule_id":       result["rule_id"],
+            "title":         result.get("title", ""),
+            "short_message": result.get("short_message", ""),
+            "long_message":  result.get("long_message", ""),
+            "similarity":    result.get("similarity"),
+            "source":        result.get("source", "semantic"),
+            "matched_codes": result.get("matched_codes", []),
+            "region":        self.region,
+        }
+        for key in _DOC_METADATA_KEYS:
+            if key in meta:
+                metadata[key] = meta[key]
+        return Document(page_content=format_rule(result), metadata=metadata)
+
+    def retrieve_for_claim(self, claim_intelligence: Dict[str, Any], user_message: str = "") -> List[Document]:
+        cq = build_claim_query(claim_intelligence, user_message=user_message)
+        logger.info("[ThynkRuleRetriever] Claim query (%s): %s", self.region.upper(), cq.text[:200])
+        results = search_rules_for_claim(
+            cq, self._embedder, region=self.region,
+            top_k=self.top_k, min_similarity=self.min_similarity,
         )
+        return [self._to_document(r) for r in results]
 
     def _get_relevant_documents(
         self,
@@ -96,14 +118,11 @@ class ThynkRuleRetriever(BaseRetriever):
         for rule_id, meta, dist in zip(
             results["ids"][0], results["metadatas"][0], results["distances"][0]
         ):
-            # Same conversion as rule_store.similarity_search:
-            # cosine distance in [0, 2] -> similarity in [0, 1].
-            similarity = round(1.0 - dist / 2.0, 4)
-            if similarity < self.min_similarity:
+            result = _to_result(rule_id, meta, dist)
+            if result["similarity"] < self.min_similarity:
                 continue
-            doc = self._to_document(rule_id, meta or {}, similarity)
-            doc.metadata["region"] = self.region
-            docs.append(doc)
+            result["source"] = "semantic"
+            docs.append(self._to_document(result))
 
         logger.info(
             "[ThynkRuleRetriever] %d/%d rules above %.2f for region '%s'.",

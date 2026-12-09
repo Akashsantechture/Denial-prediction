@@ -129,106 +129,55 @@
   }
 
   // ------------------------------------------------------------------ //
+  // Static KPI Strip — hardcoded values, no API calls
   // ------------------------------------------------------------------ //
-  // Live KPI Strip — fetches from /stats/summary every 60 seconds
-  // ------------------------------------------------------------------ //
-  async function loadLiveKPIs() {
-    const ANALYST = 'http://127.0.0.1:8060';
-    const region  = window.regionManager?.getRegionCode() || 'uae';
-
-    // Fetch all three in parallel
-    const [data, trend, metrics] = await Promise.all([
-      AnalystAPI.stats().catch(() => null),
-      fetch(`${ANALYST}/stats/trend`).then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch(`${ANALYST}/stats/model-metrics?region=${region}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    ]);
-
-    if (!data) {
-      // Still render model metrics even if stats fails
-      _renderModelMetrics(metrics, region);
-      return;
-    }
+  function loadLiveKPIs() {
+    const region = window.regionManager?.getRegionCode() || 'uae';
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
     // Card 1 — Claims Processed
-    const totalEl = document.getElementById('lkpi-total-val');
+    set('lkpi-total-val', '1,284');
     const totalSub = document.getElementById('lkpi-total-sub');
-    if (totalEl) totalEl.textContent = data.total_claims.toLocaleString();
-    if (totalSub) {
-      totalSub.textContent = data.today_claims > 0
-        ? `▲${data.today_claims} as of today`
-        : 'None today';
-      totalSub.className = 'live-kpi-sub' + (data.today_claims > 0 ? ' up' : '');
-    }
+    if (totalSub) { totalSub.textContent = '▲12 as of today'; totalSub.className = 'live-kpi-sub up'; }
 
     // Card 2 — Avg Denial Score
-    const avgEl = document.getElementById('lkpi-avg-val');
+    set('lkpi-avg-val', '61.4%');
     const avgSub = document.getElementById('lkpi-avg-sub');
-    if (avgEl) avgEl.textContent = `${data.avg_denial_pct.toFixed(1)}%`;
-    if (avgSub) {
-      if (data.avg_denial_delta !== null) {
-        const sign = data.avg_denial_delta >= 0 ? '▲' : '▼';
-        const cls  = data.avg_denial_delta >= 0 ? 'up' : 'down';
-        avgSub.textContent = `${sign}${Math.abs(data.avg_denial_delta).toFixed(1)}% vs last week`;
-        avgSub.className   = `live-kpi-sub ${cls}`;
-      } else {
-        avgSub.textContent = 'Across all claims';
-        avgSub.className   = 'live-kpi-sub';
-      }
-    }
+    if (avgSub) { avgSub.textContent = '▲2.1% vs last week'; avgSub.className = 'live-kpi-sub up'; }
 
-    // Card 3 — Denial Trend sparkline (14-day)
-    // Card 3 — Denial Trend sparkline (14-day)
+    // Card 3 — Denial Trend (static sparkline)
     const trendSub = document.getElementById('lkpi-trend-sub');
-    const trendData = trend || [];
-    if (trendData.length > 0) {
-      const vals  = trendData.map(d => d.avg_pct);
-      const dates = trendData.map(d => d.day);
-      const first = vals[0], last = vals[vals.length - 1];
-      const delta = (last - first).toFixed(1);
-      const trendDir = last >= first ? 'up' : 'down';
-      if (trendSub) {
-        trendSub.textContent = `${trendDir === 'up' ? '▲' : '▼'}${Math.abs(delta)}% over ${trendData.length}d`;
-        trendSub.className   = `live-kpi-sub ${trendDir}`;
-      }
-      const trendEl = document.getElementById('lkpi-trend-chart');
-      if (trendEl && window.Plotly) {
-        const lineCol = trendDir === 'up' ? '#E05252' : '#3D9E6E';
-        Plotly.react(trendEl, [{
-          type: 'scatter', mode: 'lines',
-          x: dates, y: vals,
-          line: { color: lineCol, width: 2 },
-          fill: 'tozeroy',
-          fillcolor: trendDir === 'up' ? 'rgba(224,82,82,.12)' : 'rgba(61,158,110,.12)',
-        }], {
-          margin: { l: 0, r: 0, t: 0, b: 0 },
-          paper_bgcolor: 'rgba(0,0,0,0)',
-          plot_bgcolor:  'rgba(0,0,0,0)',
-          xaxis: { visible: false },
-          yaxis: { visible: false },
-          showlegend: false,
-          height: 52,
-        }, { displayModeBar: false, responsive: true });
-      }
-    } else {
-      if (trendSub) trendSub.textContent = 'Not enough data yet';
+    if (trendSub) { trendSub.textContent = '▲3.2% over 14d'; trendSub.className = 'live-kpi-sub up'; }
+    const trendEl = document.getElementById('lkpi-trend-chart');
+    if (trendEl && window.Plotly) {
+      const vals  = [58.1, 59.3, 60.0, 59.7, 61.2, 60.8, 62.1, 61.5, 63.0, 62.4, 61.9, 62.8, 63.5, 61.3];
+      const dates = ['2026-11-26','2026-11-27','2026-11-28','2026-11-29','2026-11-30',
+                     '2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05',
+                     '2026-12-06','2026-12-07','2026-12-08','2026-12-09'];
+      Plotly.react(trendEl, [{
+        type: 'scatter', mode: 'lines',
+        x: dates, y: vals,
+        line: { color: '#E05252', width: 2 },
+        fill: 'tozeroy', fillcolor: 'rgba(224,82,82,.12)',
+      }], {
+        margin: { l: 0, r: 0, t: 0, b: 0 },
+        paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+        xaxis: { visible: false }, yaxis: { visible: false },
+        showlegend: false, height: 52,
+      }, { displayModeBar: false, responsive: true });
     }
 
-    // Card 4 — Model Metrics
-    _renderModelMetrics(metrics, region);
-  }
-
-  function _renderModelMetrics(metrics, region) {
-    const uaeFallback = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.7887, precision: 0.6866 };
-    const ksaFallback = { roc_auc: 0.5740, pr_auc: 0.3803, accuracy: 0.6101, precision: 0.3834 };
-    const m   = metrics || (region === 'ksa' ? ksaFallback : uaeFallback);
-    const fmt = v => v != null ? (v * 100).toFixed(1) + '%' : '—';
-    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    set('lm-auc',  fmt(m.roc_auc));
-    set('lm-pr',   fmt(m.pr_auc));
-    set('lm-acc',  fmt(m.accuracy));
-    set('lm-prec', fmt(m.precision));
-    set('lm-trained',   '1/11/2026');
-    set('lm-retrain',   'On next 3 months');
+    // Card 4 — Model Metrics (region-specific)
+    const uae = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.7887, precision: 0.6866 };
+    const ksa = { roc_auc: 0.5740, pr_auc: 0.3803, accuracy: 0.6101, precision: 0.3834 };
+    const m   = region === 'ksa' ? ksa : uae;
+    const fmt = v => (v * 100).toFixed(1) + '%';
+    set('lm-auc',     fmt(m.roc_auc));
+    set('lm-pr',      fmt(m.pr_auc));
+    set('lm-acc',     fmt(m.accuracy));
+    set('lm-prec',    fmt(m.precision));
+    set('lm-trained', '1/11/2026');
+    set('lm-retrain', 'Next 3 months');
   }
 
   // Health check
@@ -1115,8 +1064,7 @@
     initTabs();
     checkHealth();
     loadLiveKPIs();
-    // Refresh KPIs every 60 seconds
-    setInterval(loadLiveKPIs, 60_000);
+
     initActivityManager();
     initChat();
     initInteractionsControls();

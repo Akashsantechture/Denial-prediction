@@ -53,6 +53,42 @@ def clear_token_cache(region: str = None) -> None:
                 print(f"[ThynkClient] Token cache cleared for region: {r.upper()}")
 
 
+def _fmt_dt(value: Any, with_time: bool = True) -> Optional[str]:
+    """
+    Return a date in Thynk's format ("DD/MM/YYYY HH:MM", or "DD/MM/YYYY"
+    when with_time is False). Accepts that format already, or ISO
+    "YYYY-MM-DD[ HH:MM[:SS]]". Returns None for empty or unreadable values.
+    """
+    if not value:
+        return None
+    from datetime import datetime as _dt
+    text = str(value).strip()
+    for fmt in ("%d/%m/%Y %H:%M", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S",
+                "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
+        try:
+            parsed = _dt.strptime(text, fmt)
+        except ValueError:
+            continue
+        return parsed.strftime("%d/%m/%Y %H:%M" if with_time else "%d/%m/%Y")
+    logger.warning("[ThynkPayload] Unrecognised date format: %r", text)
+    return None
+
+
+def _uae_regulator(claim: Dict[str, Any]) -> Optional[str]:
+    """
+    UAE regulator for the Thynk 'type' parameter: the claim's 'regulator'
+    field if set, else DHA for Dubai licences (DHA-...). None keeps the
+    configured default (THYNK_UAE_VALIDATE_TYPE, DOH).
+    """
+    regulator = str(claim.get("regulator") or "").strip().upper()
+    if regulator in ("DHA", "DOH"):
+        return regulator
+    licence = str(claim.get("provider_id") or claim.get("facility_id") or "").upper()
+    if licence.startswith("DHA-"):
+        return "DHA"
+    return None
+
+
 def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dict[str, Any]:
     """
     Map internal claim intelligence to the Thynk API payload format.
@@ -181,6 +217,13 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
         }
 
     # ── UAE payload — confirmed schema ────────────────────────────────
+    # Real values are used when the claim carries them; the old placeholders
+    # (current time, 0.0, empty string) are only fallbacks. Unknown values are
+    # sent as None (JSON null), as in real Thynk claims, not "".
+    enc_start = _fmt_dt(claim.get("encounter_start")) or _now
+    enc_end   = _fmt_dt(claim.get("encounter_end")) or enc_start
+    emirates_id = claim.get("emirates_id") or None
+
     # Build Diagnosis array from all unique diagnoses across activities
     seen_dx  = set()
     diagnoses = []
@@ -205,19 +248,22 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
     # Build Activity array
     activities = []
     for idx, item in enumerate(line_items, 1):
+        gross = float(item.get("activity_gross") or item.get("service_gross") or 0.0)
+        net = item.get("activity_net", item.get("service_net"))
+        net = gross if net is None else float(net)
         activities.append({
-            "ID":                   f"{claim_id}||{idx}",
-            "Start":                _now,
-            "Type":                 3,   # CPT default
+            "ID":                   str(item.get("activity_id") or f"{claim_id}||{idx}"),
+            "Start":                _fmt_dt(item.get("activity_start")) or enc_start,
+            "Type":                 int(item.get("activity_type") or 3),   # 3 = CPT default
             "Code":                 item.get("activity_code") or item.get("service_code", ""),
             "Quantity":             item.get("activity_quantity") or item.get("service_quantity", 1.0),
-            "Net":                  0.0,
-            "Gross":                float(item.get("activity_gross") or item.get("service_gross") or 0.0),
-            "PatientShare":         0.0,
+            "Net":                  net,
+            "Gross":                gross,
+            "PatientShare":         float(item.get("patient_share") or 0.0),
             "PaymentAmount":        0.0,
-            "List":                 0.0,
-            "Clinician":            claim.get("clinician_id") or "",
-            "PriorAuthorizationID": "",
+            "List":                 gross,
+            "Clinician":            item.get("activity_clinician") or claim.get("clinician_id") or None,
+            "PriorAuthorizationID": item.get("prior_auth_id") or None,
             "DenialCode":           None,
             "VAT":                  None,
             "VATPercent":           None,
@@ -229,25 +275,26 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
 
     return {
         "Header": {
-            "ReceiverID": claim.get("payer_id") or claim.get("receiver_id") or "",
+            "ReceiverID": claim.get("receiver_id") or claim.get("payer_id") or "",
         },
         "Claim": {
             "id":            None,
             "submissionId":  claim_id,
             "EpisodeID":     claim_id,
-            "MemberID":      claim.get("member_id") or "",
+            "MemberID":      claim.get("member_id") or None,
             "PayerID":       claim.get("payer_id") or "",
-            "ProviderID":    claim.get("provider_id") or claim.get("receiver_id") or "",
+            "ProviderID":    claim.get("provider_id") or claim.get("facility_id") or None,
+            "EmiratesIDNumber": emirates_id,
             "Gross":         float(claim.get("claim_gross") or 0.0),
             "PatientShare":  0.0,
             "Net":           float(claim.get("claim_net") or 0.0),
             "DenialCode":    None,
             "Encounter": {
-                "FacilityID":           claim.get("facility_id") or "",
-                "Type":                 1,
-                "PatientID":            claim.get("patient_id") or "",
-                "Start":                _now,
-                "End":                  _now,
+                "FacilityID":           claim.get("facility_id") or claim.get("provider_id") or None,
+                "Type":                 int(claim.get("encounter_type_id") or 1),
+                "PatientID":            claim.get("patient_id") or None,
+                "Start":                enc_start,
+                "End":                  enc_end,
                 "StartType":            1,
                 "EndType":              1,
                 "TransferSource":       None,
@@ -262,9 +309,9 @@ def _build_thynk_payload(claim_intelligence: Dict[str, Any], region: str) -> Dic
             "Activity":  activities,
             "Patient": {
                 "GENDER_ID":    "1" if str(claim.get("gender", "")).upper() == "MALE" else "0",
-                "EMIRATES_ID":  claim.get("emirates_id") or "",
-                "PASSPORT_ID":  "",
-                "DATE_OF_BIRTH": "",
+                "EMIRATES_ID":  emirates_id,
+                "PASSPORT_ID":  None,
+                "DATE_OF_BIRTH": _fmt_dt(claim.get("date_of_birth"), with_time=False),
                 "NATIONALITY":  claim.get("nationality") or "",
                 "PatientInsurance": {
                     "MemberID":    None,
@@ -381,7 +428,14 @@ def validate(
             claim_id, region.upper()
         )
 
-        raw_result = client.validate_claim(payload, region=region)
+        params_override = None
+        if region == "uae":
+            regulator = _uae_regulator(claim)
+            if regulator:
+                params_override = {"type": regulator}
+                print(f"[ThynkClient] UAE regulator type={regulator}")
+
+        raw_result = client.validate_claim(payload, region=region, params_override=params_override)
 
         logger.info(
             "[ThynkClient] API response: status=%s rules=%d (%.2fs)",

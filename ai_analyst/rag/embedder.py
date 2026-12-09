@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import os
 import logging
+import time
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from dotenv import load_dotenv
 from google import genai
@@ -80,6 +81,53 @@ class Embedder:
     # ------------------------------------------------------------------ #
     # Batch texts (sequential — Gemini free-tier has no batch endpoint)
     # ------------------------------------------------------------------ #
+
+    def embed_many(
+        self,
+        texts: List[str],
+        batch_size: int = 50,
+        retries: int = 3,
+    ) -> List[Optional[List[float]]]:
+        """
+        Embed many strings with batched API calls and retries.
+
+        Unlike embed_batch, a text that still fails after retries gets None,
+        never a zero vector: a zero vector has no direction, so cosine search
+        would rank it arbitrarily. Callers must skip None entries.
+        """
+        vectors: List[Optional[List[float]]] = [None] * len(texts)
+
+        for start in range(0, len(texts), batch_size):
+            chunk = [t.strip() for t in texts[start:start + batch_size]]
+            for attempt in range(1, retries + 1):
+                try:
+                    result = self._client.models.embed_content(
+                        model=_EMBEDDING_MODEL,
+                        contents=chunk,
+                    )
+                    for offset, emb in enumerate(result.embeddings):
+                        vectors[start + offset] = list(emb.values)
+                    break
+                except Exception as exc:
+                    wait = 2 ** attempt
+                    logger.warning(
+                        "[Embedder] Batch %d-%d failed (attempt %d/%d): %s. Retrying in %ds.",
+                        start, start + len(chunk) - 1, attempt, retries, exc, wait,
+                    )
+                    time.sleep(wait)
+
+            # A batch that never succeeded: try its items one by one.
+            for offset, text in enumerate(chunk):
+                if vectors[start + offset] is None and text:
+                    try:
+                        vectors[start + offset] = self.embed(text)
+                    except Exception as exc:
+                        logger.warning("[Embedder] Item %d failed: %s", start + offset, exc)
+
+            if len(texts) > batch_size:
+                logger.info("[Embedder] Embedded %d / %d", min(start + batch_size, len(texts)), len(texts))
+
+        return vectors
 
     def embed_batch(self, texts: List[str]) -> List[List[float]]:
         """

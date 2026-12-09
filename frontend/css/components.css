@@ -393,6 +393,11 @@
 }
 .chat-bubble p { margin-bottom: .3rem; color: inherit; }
 .chat-bubble p:last-child { margin-bottom: 0; }
+.chat-bubble .chat-heading { margin: .7rem 0 .25rem; }
+.chat-bubble .chat-heading:first-child { margin-top: 0; }
+.chat-bubble .chat-list { margin: .15rem 0 .45rem; padding-left: 1.15rem; }
+.chat-bubble .chat-list li { margin-bottom: .3rem; line-height: 1.5; }
+.chat-bubble .chat-list:last-child { margin-bottom: 0; }
 .chat-bubble strong { font-weight: 600; }
 .chat-bubble code {
   background: rgba(0,0,0,.12);

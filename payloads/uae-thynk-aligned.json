@@ -1,0 +1,170 @@
+
+{
+  "claim_id": "105210",
+  "patient_age": 35,
+  "gender": "Female",
+  "nationality": "JORDANIAN",
+  "encounter_type": "OP",
+  "length_of_stay": 0,
+  "claim_gross": 604.8,
+  "claim_net": 604.8,
+  "clinician_profession": "FAMILY/GENERAL PRACTICE",
+  "clinician_category": "General Medical Practice",
+  "facility_type": "Hospital",
+  "payer_classification": "Insurance",
+  "primary_diagnosis_code": "O99.013",
+  "payer_id": "INS026",
+  "payer_name": "NATIONAL HEALTH INSURANCE COMPANY (DAMAN)",
+  "receiver_id": "INS026",
+  "network": "Unknown Network",
+
+  "regulator": "DHA",
+  "provider_id": "DHA-F-0881837",
+  "facility_id": "DHA-F-0881837",
+  "member_id": "19299249",
+  "patient_id": "1508",
+  "emirates_id": "784-1991-8543952-0",
+  "date_of_birth": "06/08/1991 00:00",
+  "nationality_code": "JOR",
+  "encounter_id": "105173",
+  "encounter_type_id": 1,
+  "encounter_start": "12/03/2025 10:56",
+  "encounter_end": "12/03/2025 10:56",
+  "clinician_id": "DHA-P-0089507",
+
+  "activities": [
+    {
+      "activity_code": "84443",
+      "activity_quantity": 1.0,
+      "activity_gross": 168.0,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": "263849",
+      "activity_description": "ASSAY THYROID STIM HORMONE",
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 168.0,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": null
+    },
+    {
+      "activity_code": "85025",
+      "activity_quantity": 1.0,
+      "activity_gross": 78.4,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": "263848",
+      "activity_description": "COMPLETE CBC W/AUTO DIFF WBC",
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 78.4,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": null
+    },
+    {
+      "activity_code": "83550",
+      "activity_quantity": 1.0,
+      "activity_gross": 89.6,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": "263845",
+      "activity_description": "IRON BINDING TEST",
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 89.6,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": null
+    },
+    {
+      "activity_code": "82728",
+      "activity_quantity": 1.0,
+      "activity_gross": 137.2,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": "263847",
+      "activity_description": "ASSAY OF FERRITIN",
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 137.2,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": null
+    },
+    {
+      "activity_code": "83735",
+      "activity_quantity": 1.0,
+      "activity_gross": 67.2,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": "263850",
+      "activity_description": "ASSAY OF MAGNESIUM",
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 67.2,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": "MNEC-004"
+    },
+    {
+      "activity_code": "97110",
+      "activity_quantity": 1.0,
+      "activity_gross": 64.4,
+      "diagnoses": [
+        { "diagnosis_code": "O99.013", "diagnosis_type": "Principal" },
+        { "diagnosis_code": "D64.9",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "E83.42",  "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "O26.899", "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "R00.2",   "diagnosis_type": "Secondary" },
+        { "diagnosis_code": "Z3A.33",  "diagnosis_type": "Secondary" }
+      ],
+      "activity_id": null,
+      "activity_description": null,
+      "activity_type": 3,
+      "activity_start": "12/03/2025 10:56",
+      "activity_net": 64.4,
+      "patient_share": 0.0,
+      "prior_auth_id": null,
+      "activity_clinician": "DHA-P-0089507",
+      "actual_denial_code": null
+    }
+  ]
+}
+

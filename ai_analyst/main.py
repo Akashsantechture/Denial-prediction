@@ -498,14 +498,14 @@ def analyst_chat(
 # POST /analyst/ingest-rules
 #
 # Triggers the full ingest pipeline:
-#   1. Reads Thynk/thynk-claimlookup.json
-#   2. Deduplicates rules by ruleId
-#   3. Embeds each rule chunk with Gemini text-embedding-004
-#   4. Upserts into ChromaDB persistent store
-#   5. Re-initialises the Retriever so new rules are live
+#   UAE: reads thynk_rules_rag_enriched.json (project root) into the
+#        "uae_rag" collection: embeds each rule's embed_text, stores filter
+#        fields and Jira documentation as metadata, removes stale rules.
+#   KSA: reads the claim lookup + RAG rules files (unchanged).
+#   Then re-initialises the Retriever so new rules are live.
 #
 # Safe to call multiple times — ChromaDB upsert is idempotent.
-# Expected runtime: ~5–15 seconds depending on rule count.
+# Expected runtime: about 2 minutes for UAE (2,916 rules, batched).
 # ============================================================
 
 @app.post("/analyst/ingest-rules")
@@ -576,13 +576,43 @@ def ingest_rules(
 
 
 # ============================================================
-# GLOBAL RAG — SEARCH
+# GLOBAL RAG — KNOWLEDGE BASE TAB
 # ============================================================
 #
-# Standalone endpoint for the Knowledge Base tab.
-# Completely isolated from the AI analyst session flow.
-# Uses only the existing Retriever — no changes to anything.
+# Standalone endpoints for the Knowledge Base tab, independent of
+# analyst sessions. Backed by rag/kb_service.py, which reads every
+# rule's full metadata (UAE "uae_rag": messages, conditions, codes,
+# Jira guideline, sub-rule logic, related tickets).
+#
+#   POST /analyst/global-rag/search          hybrid search
+#   GET  /analyst/global-rag/rules           browse, sorted by rule ID
+#   GET  /analyst/global-rag/rules/{rule_id} one rule, all details
+#   GET  /analyst/global-rag/facets          filter options with counts
+#
+# Filters on search and browse: severity, package, payer, regulator,
+# doc_status.
 # ============================================================
+
+_kb_embedder = None
+
+
+def _get_kb_embedder():
+    """One shared Embedder for knowledge-base search (None if unavailable)."""
+    global _kb_embedder
+    if _kb_embedder is None:
+        try:
+            from .rag.embedder import Embedder
+            _kb_embedder = Embedder()
+        except Exception as exc:
+            print(f"[KB] Embedder unavailable, search uses ID/code/keyword only: {exc}")
+            return None
+    return _kb_embedder
+
+
+def _kb_region(x_region: str) -> str:
+    region = (x_region or "uae").lower()
+    return region if region in ("uae", "ksa") else "uae"
+
 
 @app.post("/analyst/global-rag/search")
 def global_rag_search(
@@ -590,121 +620,87 @@ def global_rag_search(
     x_region: str = Header(default="uae", alias="X-Region"),
 ):
     """
-    Search the rule knowledge base directly.
-    Used by the Knowledge Base tab — independent of analyst sessions.
+    Hybrid search of the rule knowledge base: rule ID, code, keyword and
+    meaning, fused into one ranking. Each result lists its match_reasons.
 
-    Body: { "query": "medical necessity iron panel", "top_k": 10 }
+    Body: {
+      "query": "J1155" | "96361" | "newborn age limit",
+      "page": 1, "limit": 20,            (top_k is accepted as limit)
+      "severity": "", "package": "", "payer": "", "regulator": "", "doc_status": ""
+    }
     """
-    query  = (request.get("query") or "").strip()
-    top_k  = min(int(request.get("top_k", 10)), 20)
-    region = x_region.lower()
-    if region not in ("uae", "ksa"):
-        region = "uae"
-
+    query = (request.get("query") or "").strip()
     if not query:
         raise HTTPException(status_code=400, detail="query is required")
 
     try:
-        from .rag.retriever import Retriever
-        from .rag.rule_store import count_rules
-
-        r = Retriever(region=region)
-
-        # Lower threshold for browse-style search
-        raw_results = r.query(query_text=query, top_k=top_k, min_similarity=0.25)
-
-        # Return structured results (not formatted string)
-        from .rag.embedder import Embedder
-        from .rag.rule_store import similarity_search
-
-        embedder  = Embedder()
-        query_vec = embedder.embed(query)
-        results   = similarity_search(query_vec, region=region, top_k=top_k)
-
-        return {
-            "query":        query,
-            "region":       region,
-            "total_indexed": count_rules(region=region),
-            "results": [
-                {
-                    "rule_id":       r["rule_id"],
-                    "package_name":  r["package_name"],
-                    "severity":      r["severity"],
-                    "object_type":   r["object_type"],
-                    "short_message": r["short_message"],
-                    "long_message":  r["long_message"],
-                    "similarity":    r["similarity"],
-                }
-                for r in results
-                if r["similarity"] >= 0.25
-            ],
-        }
-
+        from .rag import kb_service
+        return kb_service.search(
+            _kb_region(x_region),
+            query,
+            embedder=_get_kb_embedder(),
+            page=int(request.get("page", 1)),
+            limit=int(request.get("limit") or request.get("top_k") or 20),
+            severity=request.get("severity") or "",
+            package=request.get("package") or "",
+            payer=request.get("payer") or "",
+            regulator=request.get("regulator") or "",
+            doc_status=request.get("doc_status") or "",
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
 
 @app.get("/analyst/global-rag/rules")
 def global_rag_browse(
-    x_region:  str = Header(default="uae", alias="X-Region"),
-    severity:  str = "",
-    package:   str = "",
-    page:      int = 1,
-    limit:     int = 20,
+    x_region:   str = Header(default="uae", alias="X-Region"),
+    severity:   str = "",
+    package:    str = "",
+    payer:      str = "",
+    regulator:  str = "",
+    doc_status: str = "",
+    page:       int = 1,
+    limit:      int = 20,
 ):
     """
-    Browse all indexed rules with optional severity/package filter.
-    Used by the Knowledge Base tab — independent of analyst sessions.
+    Browse all indexed rules, sorted by rule ID (sub-rules of one family
+    stay together), with optional filters.
     """
-    region = x_region.lower()
-    if region not in ("uae", "ksa"):
-        region = "uae"
-
     try:
-        from .rag.rule_store import _get_collection
+        from .rag import kb_service
+        return kb_service.browse(
+            _kb_region(x_region), page=page, limit=limit,
+            severity=severity, package=package, payer=payer,
+            regulator=regulator, doc_status=doc_status,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
 
-        col    = _get_collection(region)
-        total  = col.count()
-        offset = (page - 1) * limit
 
-        # Fetch all with filters via ChromaDB where clause
-        where = {}
-        if severity:
-            where["severity"] = severity.upper()
-        if package:
-            where["package_name"] = package
+@app.get("/analyst/global-rag/rules/{rule_id}")
+def global_rag_rule_detail(
+    rule_id: str,
+    x_region: str = Header(default="uae", alias="X-Region"),
+):
+    """Every stored detail of one rule, plus its sibling sub-rules."""
+    try:
+        from .rag import kb_service
+        rule = kb_service.detail(_kb_region(x_region), rule_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+    if rule is None:
+        raise HTTPException(status_code=404, detail=f"Rule {rule_id} not found")
+    return rule
 
-        fetch_kwargs = {
-            "limit":   min(limit, 50),
-            "offset":  offset,
-            "include": ["metadatas", "documents"],
-        }
-        if where:
-            fetch_kwargs["where"] = where
 
-        results = col.get(**fetch_kwargs)
-
-        rules = []
-        for rule_id, meta, doc in zip(
-            results["ids"], results["metadatas"], results["documents"]
-        ):
-            rules.append({
-                "rule_id":       rule_id,
-                "package_name":  meta.get("package_name", ""),
-                "severity":      meta.get("severity", ""),
-                "object_type":   meta.get("object_type", ""),
-                "short_message": meta.get("short_message", ""),
-                "long_message":  meta.get("long_message", ""),
-            })
-
-        return {
-            "region":       region,
-            "total":        total,
-            "page":         page,
-            "limit":        limit,
-            "rules":        rules,
-        }
-
+@app.get("/analyst/global-rag/facets")
+def global_rag_facets(
+    x_region: str = Header(default="uae", alias="X-Region"),
+):
+    """Filter options (severity, package, payer, regulator, doc_status) with counts."""
+    try:
+        from .rag import kb_service
+        return kb_service.facets(_kb_region(x_region))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 

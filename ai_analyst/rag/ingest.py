@@ -3,6 +3,16 @@ ai_analyst/rag/ingest.py
 ------------------------
 One-time (or on-demand) ingestion script.
 
+UAE
+  Reads <project root>/thynk_rules_rag_enriched.json (built by
+  Thynk/jira_rule_extractor/build_enriched_rag_rules.py) into the
+  "uae_rag" collection. One vector per sub-rule, embedded from the
+  file's embed_text (rule retrieval text + guideline sentence +
+  regulator/payer). Filter fields and Jira documentation (medical text,
+  sub-rule logic, related tickets) are stored as metadata, so search
+  hits carry them. Override the file with UAE_ENRICHED_RULES_PATH.
+
+KSA
 Reads from TWO sources and combines them into the ChromaDB store:
 
   1. Thynk/thynk-claimlookup.json  — rules extracted from real claim
@@ -27,6 +37,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -144,10 +155,155 @@ def _build_chunk(rule: Dict[str, Any]) -> str:
 # Main ingest function
 # ------------------------------------------------------------------ #
 
+# ------------------------------------------------------------------ #
+# UAE: enriched rules file -> "uae_rag" collection
+# ------------------------------------------------------------------ #
+
+# Built by Thynk/jira_rule_extractor/build_enriched_rag_rules.py
+_UAE_ENRICHED_PATH = Path(
+    os.getenv("UAE_ENRICHED_RULES_PATH", str(_PROJECT_ROOT / "thynk_rules_rag_enriched.json"))
+)
+
+
+def _scalar(value: Any) -> Any:
+    """ChromaDB metadata accepts str, int, float and bool only (no None, no lists)."""
+    if value is None:
+        return ""
+    if isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value if v not in (None, ""))
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _enriched_metadata(rule: Dict[str, Any]) -> Dict[str, Any]:
+    """Flatten one enriched rule into ChromaDB metadata.
+
+    Holds the filter fields, the messages the retrievers print, and the Jira
+    documentation, so a search hit carries everything the agents need.
+    """
+    filters = rule.get("filters") or {}
+    doc = rule.get("documentation") or {}
+    medical = doc.get("medical") or {}
+    logic = doc.get("subrule_logic") or {}
+    codes = rule.get("codes") or {}
+
+    meta = {
+        "rule_id":            rule["rule_id"],
+        "rule_name":          rule.get("rule_name"),
+        "title":              rule.get("rule_name"),
+        "parent_rule_id":     rule.get("parent_rule_id"),
+        "package_name":       rule.get("package_name"),
+        "severity":           (rule.get("severity") or "").upper(),
+        "object_type":        (rule.get("rule_level") or "").lower(),
+        "denial_category":    rule.get("denial_category"),
+        "short_message":      rule.get("short_message"),
+        "long_message":       rule.get("long_message"),
+        "rule_description":   rule.get("rule_description"),
+        "condition_summary":  rule.get("condition_summary"),
+        "code_groups":        rule.get("code_groups"),
+        "activity_codes":     codes.get("activity_codes"),
+        "diagnosis_codes":    codes.get("diagnosis_codes"),
+        "code_ranges":        codes.get("code_ranges"),
+        "payer_ids":          codes.get("payer_ids"),
+        # filters
+        "regulator":          filters.get("regulator"),
+        "payer":              filters.get("payer"),
+        "doc_status":         filters.get("doc_status"),
+        "subrule_match":      filters.get("subrule_match"),
+        "lifecycle_signal":   filters.get("lifecycle_signal"),
+        "ticket_resolution":  filters.get("ticket_resolution"),
+        "needs_review":       bool(filters.get("needs_review")),
+        "has_related_tickets": bool(filters.get("has_related_tickets")),
+        # documentation
+        "defining_ticket":    doc.get("defining_ticket"),
+        "ticket_summary":     doc.get("ticket_summary"),
+        "ticket_resolved":    doc.get("ticket_resolved"),
+        "medical_text":       medical.get("text"),
+        "medical_source":     medical.get("source"),
+        "medical_category":   medical.get("primary_category"),
+        "subrule_logic":      logic.get("text"),
+        "related_tickets_json": json.dumps(doc.get("related_tickets") or [], ensure_ascii=False),
+    }
+    return {k: _scalar(v) for k, v in meta.items()}
+
+
+def _run_enriched_ingest(region: str, path: Path) -> Dict[str, Any]:
+    """Embed each enriched rule's embed_text and store it with its metadata."""
+    from .embedder import Embedder
+    from .rule_store import (
+        _COLLECTION_NAMES, count_rules, delete_rules_not_in, upsert_rule_records,
+    )
+
+    if not path.exists():
+        return {"status": "error", "detail": f"Enriched rules file not found: {path}", "ingested": 0}
+
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+
+    embed_field = data.get("embed_field", "embed_text")
+    rules = [
+        r for r in data.get("rules", [])
+        if r.get("rule_id") and r["rule_id"] not in _EXCLUDED_RULE_IDS
+    ]
+    texts = [
+        (r.get(embed_field) or r.get("retrieval_text") or r.get("short_message") or r["rule_id"]).strip()
+        for r in rules
+    ]
+    logger.info("[Ingest] %d enriched rules from %s; embedding '%s'.", len(rules), path.name, embed_field)
+
+    vectors = Embedder().embed_many(texts)
+
+    ids, embeddings, documents, metadatas, failed = [], [], [], [], []
+    for rule, text, vector in zip(rules, texts, vectors):
+        if vector is None:
+            failed.append(rule["rule_id"])
+            continue
+        ids.append(rule["rule_id"])
+        embeddings.append(vector)
+        documents.append(text)
+        metadatas.append(_enriched_metadata(rule))
+
+    count = upsert_rule_records(ids, embeddings, documents, metadatas, region=region)
+
+    from .kb_service import invalidate_kb_cache
+    from .rule_search import invalidate_code_index
+    invalidate_code_index(region)
+    invalidate_kb_cache(region)
+
+    # Rules no longer in the file are removed, unless some embeddings failed:
+    # then the previous copies are kept rather than deleting live rules.
+    removed = 0
+    if not failed:
+        removed = delete_rules_not_in(ids, region=region)
+
+    total = count_rules(region=region)
+    logger.info(
+        "[Ingest] '%s': upserted %d, failed %d, removed %d stale, total %d.",
+        _COLLECTION_NAMES[region], count, len(failed), removed, total,
+    )
+    return {
+        "status":         "ok" if count else "error",
+        "region":         region,
+        "collection":     _COLLECTION_NAMES[region],
+        "source_file":    str(path),
+        "embed_field":    embed_field,
+        "ingested":       count,
+        "failed":         failed,
+        "removed_stale":  removed,
+        "total_in_store": total,
+        "from_claim_lookup": 0,
+        "from_rag_file":     count,
+    }
+
+
 def run_ingest(region: str = "uae") -> Dict[str, Any]:
     """
     Execute full ingest pipeline for a specific region.
-    
+
+    UAE reads the enriched rules file into the "uae_rag" collection.
+    KSA keeps the claim-lookup + RAG-rules merge below.
+
     Args:
         region: 'uae' or 'ksa'
 
@@ -156,7 +312,10 @@ def run_ingest(region: str = "uae") -> Dict[str, Any]:
     region = region.lower()
     if region not in ("uae", "ksa"):
         raise ValueError(f"Invalid region: {region}. Must be 'uae' or 'ksa'.")
-    
+
+    if region == "uae":
+        return _run_enriched_ingest(region, _UAE_ENRICHED_PATH)
+
     # Late import so this module can be loaded without DB connection
     from .embedder import Embedder
     from .rule_store import upsert_rules_batch, count_rules

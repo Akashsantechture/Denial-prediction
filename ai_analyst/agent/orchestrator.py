@@ -48,27 +48,30 @@ class SMEOrchestrator:
 
         return self.serialize_docs(docs)
 
-    def run(self, claim_context, predictions, shap):
+    def run(self, claim_context, predictions, shap, claim_intelligence=None):
 
-        # 1. Build retrieval query
-        retrieval_query = f"""
-        UAE healthcare claim analysis.
+        # 1-2. Retrieve Thynk knowledge.
+        # With the claim, use the shared claim query (rag/claim_query.py):
+        # SHAP drivers with claim values lead, Thynk fired rules support.
+        if claim_intelligence is not None and hasattr(self.retriever, "retrieve_for_claim"):
+            rules = self.serialize_docs(self.retriever.retrieve_for_claim(claim_intelligence))
+        else:
+            retrieval_query = f"""
+            UAE healthcare claim analysis.
 
-        Claim context:
-        {claim_context}
+            Claim context:
+            {claim_context}
 
-        Predicted denial:
-        {predictions}
+            Predicted denial:
+            {predictions}
 
-        Important SHAP contributors:
-        {shap}
+            Important SHAP contributors:
+            {shap}
 
-        Find relevant Thynk rules covering the
-        claim conditions, denial reasons and risk factors.
-        """
-
-        # 2. Retrieve Thynk knowledge
-        rules = self.retrieve_rules(retrieval_query)
+            Find relevant Thynk rules covering the
+            claim conditions, denial reasons and risk factors.
+            """
+            rules = self.retrieve_rules(retrieval_query)
 
         # 3. Rule Matching Agent
         matching_result = self.rule_agent.run(
@@ -93,7 +96,8 @@ class SMEOrchestrator:
             predictions,
             shap,
             matching_result.model_dump(),
-            gap_result.model_dump()
+            gap_result.model_dump(),
+            rules,
         )
 
         # 6. Consolidated report

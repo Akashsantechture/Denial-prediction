@@ -16,7 +16,7 @@
   <!-- Styles -->
   <link rel="stylesheet" href="css/base.css?v=6" />
   <link rel="stylesheet" href="css/layout.css?v=5" />
-  <link rel="stylesheet" href="css/components.css?v=6" />
+  <link rel="stylesheet" href="css/components.css?v=7" />
 
   <style>
     /* ── Top navigation bar ─────────────────────────────────────── */
@@ -1522,13 +1522,22 @@
             <div class="section-title">Knowledge Base</div>
             <div class="section-caption" id="kb-stats-label">Search and browse the indexed regulatory rules — UAE &amp; KSA</div>
           </div>
-          <div style="display:flex;gap:.5rem;align-items:center;">
-            <select id="kb-severity-filter" class="shap-activity-select" style="min-width:140px;">
-              <option value="">All Severities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="SEVERE">Severe</option>
-              <option value="WARNING">Warning</option>
-              <option value="INFO">Info</option>
+          <!-- Filters: options and counts are loaded from /analyst/global-rag/facets -->
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <select id="kb-severity-filter" data-filter="severity" data-label="All severities" class="shap-activity-select kb-filter" style="min-width:130px;">
+              <option value="">All severities</option>
+            </select>
+            <select id="kb-package-filter" data-filter="package" data-label="All packages" class="shap-activity-select kb-filter" style="min-width:130px;">
+              <option value="">All packages</option>
+            </select>
+            <select id="kb-payer-filter" data-filter="payer" data-label="All payers" class="shap-activity-select kb-filter" style="min-width:120px;">
+              <option value="">All payers</option>
+            </select>
+            <select id="kb-regulator-filter" data-filter="regulator" data-label="All regulators" class="shap-activity-select kb-filter" style="min-width:120px;">
+              <option value="">All regulators</option>
+            </select>
+            <select id="kb-doc-filter" data-filter="doc_status" data-label="Any documentation" class="shap-activity-select kb-filter" style="min-width:150px;">
+              <option value="">Any documentation</option>
             </select>
           </div>
         </div>
@@ -1537,7 +1546,7 @@
         <div style="position:relative;margin-bottom:1.25rem;">
           <input id="kb-search-input" type="text"
             style="width:100%;padding:.6rem 1rem .6rem 2.5rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-alt);color:var(--color-text-primary);font-family:var(--font);font-size:.9rem;"
-            placeholder="Search rules — e.g. 'medical necessity iron panel' or 'prior authorization'" />
+            placeholder="Search by rule ID (J1155), code (96361, E11.9) or topic (newborn age limit, Daman approval)" />
           <span style="position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:var(--color-text-muted);font-size:1rem;">🔍</span>
         </div>
 
@@ -1594,14 +1603,14 @@
      SCRIPTS  — v=2 forces browser to bypass cache and fetch fresh files
      ================================================================ -->
 <script src="js/region-selector.js?v=1"></script>
-<script src="js/api.js?v=8"></script>
+<script src="js/api.js?v=9"></script>
 <script src="js/shap.js?v=9"></script>
 <script src="js/charts.js?v=10"></script>
 <script src="js/icd.js?v=7"></script>
 <script src="js/interactions.js?v=11"></script>
-<script src="js/knowledgebase.js?v=1"></script>
+<script src="js/knowledgebase.js?v=2"></script>
 <script src="js/thynk.js?v=1"></script>
-<script src="js/chat.js?v=9"></script>
+<script src="js/chat.js?v=10"></script>
 <script src="js/app.js?v=15"></script>
 
 <script>

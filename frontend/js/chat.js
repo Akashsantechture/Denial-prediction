@@ -109,16 +109,64 @@ const Chat = (() => {
     return div;
   }
 
-  function _md(text) {
-    return text
+  // Escape text, then apply inline markdown (bold, italics, code).
+  function _inline(text) {
+    return String(text)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n\n/g, '</p><p>')
-      .replace(/\n- /g, '</p><ul><li>')
-      .replace(/\n/g, '<br>');
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
   }
-  const _wrap = t => `<p>${_md(t)}</p>`;
+
+  // Line-based markdown → HTML. Bullet ("- ", "* ", "• ") and numbered
+  // ("1. ") lines become properly opened and closed lists; "#" headings and
+  // a line that is only **bold** become section headings; other lines become
+  // paragraphs (consecutive lines joined with <br>). The previous version
+  // turned every bullet into a new, never-closed nested list, so each
+  // recommendation indented further and later sections ended up inside it.
+  function _md(text) {
+    const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let para = [];
+    let list = null;          // 'ul' | 'ol'
+
+    const flushPara = () => {
+      if (para.length) { out.push(`<p>${para.join('<br>')}</p>`); para = []; }
+    };
+    const closeList = () => {
+      if (list) { out.push(`</${list}>`); list = null; }
+    };
+
+    for (const raw of lines) {
+      const line = raw.trim();
+      const bullet   = line.match(/^(?:[-*•])\s+(.*)$/);
+      const numbered = line.match(/^\d+[.)]\s+(.*)$/);
+      const heading  = line.match(/^#{1,6}\s+(.*)$/);
+
+      if (!line) { flushPara(); closeList(); continue; }
+
+      if (bullet || numbered) {
+        flushPara();
+        const type = bullet ? 'ul' : 'ol';
+        if (list !== type) { closeList(); out.push(`<${type} class="chat-list">`); list = type; }
+        out.push(`<li>${_inline((bullet || numbered)[1])}</li>`);
+        continue;
+      }
+
+      closeList();
+      if (heading || /^\*\*[^*]+\*\*:?$/.test(line)) {
+        flushPara();
+        const title = heading ? heading[1].replace(/\*\*/g, '') : line.replace(/\*\*/g, '').replace(/:$/, '');
+        out.push(`<p class="chat-heading"><strong>${_inline(title)}</strong></p>`);
+        continue;
+      }
+      para.push(_inline(line));
+    }
+    flushPara();
+    closeList();
+    return out.join('');
+  }
+  const _wrap = t => _md(t);
 
   function _updateBadge() {
     const el = _badge();
@@ -254,7 +302,21 @@ ${drivers}`;
         network:                _payload?.network,
         provider_id:            _payload?.provider_id  ?? null,
         member_id:              _payload?.member_id    ?? null,
-        activities:             _acts(),
+        // Thynk validation fields (optional — sent when the claim JSON has them)
+        regulator:              _payload?.regulator         ?? null,
+        facility_id:            _payload?.facility_id       ?? null,
+        patient_id:             _payload?.patient_id        ?? null,
+        emirates_id:            _payload?.emirates_id       ?? null,
+        date_of_birth:          _payload?.date_of_birth     ?? null,
+        nationality:            _payload?.nationality_code  ?? _payload?.nationality ?? null,
+        clinician_id:           _payload?.clinician_id      ?? null,
+        encounter_id:           _payload?.encounter_id      ?? null,
+        encounter_type_id:      _payload?.encounter_type_id ?? null,
+        encounter_start:        _payload?.encounter_start   ?? null,
+        encounter_end:          _payload?.encounter_end     ?? null,
+        // actual_denial_code is the real outcome (for evaluation only) — never
+        // send it to Thynk or the LLM.
+        activities:             _acts().map(({ actual_denial_code, ...a }) => a),
       },
       prediction: {
         claim_denial_probability_pct: cs.claim_denial_probability_pct,
@@ -814,91 +876,328 @@ ${drivers}`;
     } catch (_) {}
   }
 
-  // ── Render agent analysis as a chat bubble ───────────────────────────
-  function _renderAgentAnalysis(data) {
+  // ── Render agent analysis as a structured 3-section card ────────────
+  // Escape every string in the agent result before it is placed in HTML:
+  // agent text is model output and can contain "<", "&" or markup.
+  function _escDeep(v) {
+    if (typeof v === 'string') {
+      return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    if (Array.isArray(v)) return v.map(_escDeep);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, _escDeep(x)]));
+    }
+    return v;
+  }
+
+  function _renderAgentAnalysis(rawData) {
     const el = _msgs();
     if (!el) return;
     _idle()?.classList.add('hidden');
+    const data = _escDeep(rawData || {});
 
-    const rm    = data.rule_matching  || {};
-    const ga    = data.gap_analysis   || {};
-    const sme   = data.sme_analysis   || {};
+    // Rule IDs Thynk actually fired on this claim (e.g. "J248.01").
+    const firedIds = new Set(
+      ((_thynkData && _thynkData.all) || [])
+        .map(i => (String(i.ruleId || '').match(/J\d+(?:\.\d+)?/) || [])[0])
+        .filter(Boolean)
+    );
 
-    const findings = (rm.findings || []).filter(f => f.violation);
-    const gaps     = ga.gaps || [];
-    const actions  = sme.corrective_actions || [];
-    const proposed = sme.uncovered_conditions || [];
+    const rm      = data.rule_matching || {};
+    const ga      = data.gap_analysis  || {};
+    const sme     = data.sme_analysis  || {};
 
-    // Nothing meaningful to show
-    if (!findings.length && !gaps.length && !actions.length) return;
+    const violations = (rm.findings || []).filter(f => f.violation);
+    const allFindings = rm.findings || [];
+    const gaps        = ga.gaps || [];
+    const actions     = sme.corrective_actions || [];
+    const proposed    = sme.uncovered_conditions || [];
 
-    let html = '';
+    if (!violations.length && !gaps.length && !actions.length) return;
 
-    // ── Confirmed violations ──────────────────────────────
-    if (findings.length) {
-      html += `<p><strong>Rule Violations Confirmed</strong></p><ul>`;
-      findings.forEach(f => {
-        html += `<li><code>${f.rule_id}</code> — ${f.explanation || f.affected_object || ''}`;
-        if (f.severity) html += ` <em>(${f.severity})</em>`;
-        html += `</li>`;
-      });
-      html += `</ul>`;
-    }
-
-    // ── Knowledge gaps ───────────────────────────────────
-    if (gaps.length) {
-      html += `<p><strong>Knowledge Gaps Identified</strong></p><ul>`;
-      gaps.forEach(g => {
-        html += `<li>${g.condition} — ${g.risk_reason}`;
-        if (g.existing_rule_coverage) html += ` <em>[${g.existing_rule_coverage.replace(/_/g,' ')}]</em>`;
-        html += `</li>`;
-      });
-      html += `</ul>`;
-    }
-
-    // ── Corrective actions ───────────────────────────────
-    if (actions.length) {
-      html += `<p><strong>Corrective Actions</strong></p><ol>`;
-      actions.forEach(a => { html += `<li>${a}</li>`; });
-      html += `</ol>`;
-    }
-
-    // ── Proposed new conditions ──────────────────────────
-    if (proposed.length) {
-      html += `<p><strong>Proposed New Rules <em>(Pending SME Approval)</em></strong></p><ul>`;
-      proposed.forEach(p => {
-        html += `<li><strong>${p.condition_name}</strong> [${p.severity}] — ${p.business_problem}`;
-        if (p.source_status) html += ` <em>${p.source_status.replace(/_/g,' ')}</em>`;
-        html += `</li>`;
-      });
-      html += `</ul>`;
-    }
-
-    // Approval status badge
-    const statusColors = {
-      READY_FOR_SME_REVIEW:      'var(--color-medium)',
-      NEEDS_MORE_EVIDENCE:       'var(--color-text-muted)',
-      NO_NEW_CONDITION_REQUIRED: 'var(--color-low)',
+    // ── Helpers ───────────────────────────────────────────────────────
+    const _sev = s => {
+      const map = {
+        CRITICAL: { bg: 'var(--color-high-bg)',   border: 'var(--color-high-border)',   text: 'var(--color-high)'   },
+        HIGH:     { bg: 'var(--color-high-bg)',    border: 'var(--color-high-border)',   text: 'var(--color-high)'   },
+        SEVERE:   { bg: 'var(--color-high-bg)',    border: 'var(--color-high-border)',   text: 'var(--color-high)'   },
+        MEDIUM:   { bg: 'var(--color-medium-bg)',  border: 'var(--color-medium-border)', text: 'var(--color-medium)' },
+        WARNING:  { bg: 'var(--color-medium-bg)',  border: 'var(--color-medium-border)', text: 'var(--color-medium)' },
+        LOW:      { bg: 'var(--color-low-bg)',     border: 'var(--color-low-border)',    text: 'var(--color-low)'    },
+        INFO:     { bg: 'var(--color-low-bg)',     border: 'var(--color-low-border)',    text: 'var(--color-low)'    },
+      };
+      const c = map[(s || '').toUpperCase()] || map.INFO;
+      return `<span style="font-size:.64rem;font-weight:700;padding:.12rem .4rem;
+        border-radius:3px;background:${c.bg};color:${c.text};
+        border:1px solid ${c.border};white-space:nowrap;">${(s||'INFO').toUpperCase()}</span>`;
     };
-    const approvalStatus = sme.approval_status || '';
-    const statusColor    = statusColors[approvalStatus] || 'var(--color-text-muted)';
 
-    const div = document.createElement('div');
-    div.className = 'chat-bubble assistant initial-summary';
-    div.innerHTML = `
-      <p style="font-size:.7rem;font-weight:700;text-transform:uppercase;
-                letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:.5rem;">
-        Deep Analysis — Agent Pipeline
+    const _conf = v => {
+      const pct = Math.round((v || 0) * 100);
+      const col = pct >= 80 ? 'var(--color-high)' : pct >= 60 ? 'var(--color-medium)' : 'var(--color-text-muted)';
+      const label = pct >= 80 ? 'High Confidence' : pct >= 60 ? 'Medium' : 'Low';
+      return `<span style="font-size:.64rem;font-weight:600;color:${col};">${label} ${pct}%</span>`;
+    };
+
+    // [Thynk] when Thynk fired this rule on the claim, else [Knowledge Base].
+    const _srcTag = ruleId => {
+      const id = (String(ruleId || '').match(/J\d+(?:\.\d+)?/) || [])[0];
+      const isThynk = id && firedIds.has(id);
+      return isThynk
+        ? `<span style="font-size:.62rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;
+            background:rgba(76,126,224,.12);color:var(--color-accent);border:1px solid rgba(76,126,224,.25);">[Thynk]</span>`
+        : `<span style="font-size:.62rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;
+            background:rgba(61,158,110,.1);color:var(--color-low);border:1px solid var(--color-low-border);">[Knowledge Base]</span>`;
+    };
+
+    // Extract CPT/rule references from an action string (e.g. "CPT 97110" or "83550")
+    const _actionTags = txt => {
+      const tags = [];
+      const cpt  = txt.match(/\bCPT\s+(\d{4,5})\b/gi) || [];
+      const bare = txt.match(/\b(\d{5})\b/g) || [];
+      const rule = txt.match(/\bJ\d{2,4}\.\d{1,2}\b/g) || [];
+      [...new Set([...cpt, ...bare.slice(0, 2), ...rule.slice(0, 2)])].forEach(t =>
+        tags.push(`<code style="font-size:.68rem;">${t}</code>`)
+      );
+      return tags.join(' ');
+    };
+
+    // Split actions into quick-data-fix vs clinical (heuristic on keywords)
+    const _isQuickFix = txt => {
+      const qkw = /member id|clinician id|provider id|receiver id|zero|missing|empty|null|field|format|required/i;
+      return qkw.test(txt);
+    };
+
+    const quickFixes    = actions.filter(_isQuickFix);
+    const clinicalFixes = actions.filter(a => !_isQuickFix(a));
+
+    // ── Section header helper ─────────────────────────────────────────
+    const _secHeader = (icon, title, count, colorVar) =>
+      `<div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.65rem;">
+         <span style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                      letter-spacing:.07em;color:${colorVar};">${icon} ${title}</span>
+         ${count != null ? `<span style="font-size:.64rem;font-weight:700;padding:.08rem .38rem;
+           border-radius:99px;background:${colorVar}22;color:${colorVar};">${count}</span>` : ''}
+       </div>`;
+
+    // ── SECTION 1: Priority Fixes ─────────────────────────────────────
+    let s1 = '';
+    if (actions.length) {
+      s1 += _secHeader('↗', 'Priority Fixes', actions.length, 'var(--color-high)');
+
+      if (quickFixes.length) {
+        s1 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
+                            margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em;">
+                 Quick Data / Validation Fixes</div>`;
+        s1 += `<ul style="margin:0 0 .6rem;padding-left:1.1rem;">`;
+        quickFixes.forEach(a => {
+          const tags = _actionTags(a);
+          s1 += `<li style="font-size:.78rem;color:var(--color-text-secondary);
+                             margin-bottom:.3rem;line-height:1.5;">
+                   ${a}${tags ? ` <span style="margin-left:.3rem;">${tags}</span>` : ''}
+                 </li>`;
+        });
+        s1 += `</ul>`;
+      }
+
+      if (clinicalFixes.length) {
+        s1 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
+                            margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em;">
+                 Clinical &amp; Pre-Auth Fixes</div>`;
+        s1 += `<ul style="margin:0;padding-left:1.1rem;">`;
+        clinicalFixes.forEach(a => {
+          const tags = _actionTags(a);
+          s1 += `<li style="font-size:.78rem;color:var(--color-text-secondary);
+                             margin-bottom:.3rem;line-height:1.5;">
+                   ${a}${tags ? ` <span style="margin-left:.3rem;">${tags}</span>` : ''}
+                 </li>`;
+        });
+        s1 += `</ul>`;
+      }
+    }
+
+    // ── SECTION 2: Documentation & Coverage Gaps ──────────────────────
+    let s2 = '';
+    if (gaps.length) {
+      s2 += _secHeader('⬡', 'Documentation & Coverage Gaps', gaps.length, 'var(--color-medium)');
+      gaps.forEach(g => {
+        const covLabel = {
+          NO_APPLICABLE_RULE_FOUND:  'No Rule',
+          PARTIAL_COVERAGE:          'Partial',
+          INSUFFICIENT_EVIDENCE:     'Insufficient Evidence',
+        }[g.existing_rule_coverage] || g.existing_rule_coverage;
+
+        s2 += `<div style="display:flex;align-items:flex-start;gap:.6rem;
+                            padding:.45rem .6rem;margin-bottom:.4rem;
+                            background:var(--color-medium-bg);
+                            border:1px solid var(--color-medium-border);
+                            border-radius:var(--radius-sm);">
+                 <div style="flex:1;min-width:0;">
+                   <div style="font-size:.78rem;font-weight:600;
+                                color:var(--color-text-primary);margin-bottom:.18rem;">
+                     ${g.condition}
+                   </div>
+                   <div style="font-size:.74rem;color:var(--color-text-secondary);
+                                line-height:1.45;">${g.risk_reason}</div>
+                   ${g.affected_fields && g.affected_fields.length
+                     ? `<div style="margin-top:.3rem;">
+                          ${g.affected_fields.map(f =>
+                            `<code style="font-size:.66rem;margin-right:.25rem;">${f}</code>`
+                          ).join('')}
+                        </div>`
+                     : ''}
+                 </div>
+                 <div style="display:flex;flex-direction:column;align-items:flex-end;
+                              gap:.25rem;flex-shrink:0;">
+                   ${_conf(g.confidence)}
+                   <span style="font-size:.62rem;color:var(--color-text-muted);">
+                     ${covLabel}
+                   </span>
+                 </div>
+               </div>`;
+      });
+
+      // Proposed new rules (compact, inside section 2)
+      if (proposed.length) {
+        s2 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
+                            margin:.5rem 0 .3rem;text-transform:uppercase;letter-spacing:.05em;">
+                 Proposed New Rules — Pending SME Approval</div>`;
+        proposed.forEach(p => {
+          s2 += `<div style="display:flex;align-items:center;gap:.5rem;
+                              padding:.35rem .6rem;margin-bottom:.3rem;
+                              border-left:2px solid var(--color-border);
+                              font-size:.76rem;color:var(--color-text-secondary);">
+                   ${_sev(p.severity)}
+                   <span style="font-weight:600;color:var(--color-text-primary);">
+                     ${p.condition_name}
+                   </span>
+                   <span>— ${p.business_problem}</span>
+                 </div>`;
+        });
+      }
+    }
+
+    // ── SECTION 3: Rule & Evidence Audit (collapsible) ────────────────
+    let s3 = '';
+    if (allFindings.length) {
+      const auditId = 'agent-audit-' + Math.random().toString(36).slice(2, 7);
+
+      // Group findings that share the same rule_id (collapsed)
+      const grouped = {};
+      allFindings.forEach(f => {
+        if (!grouped[f.rule_id]) grouped[f.rule_id] = [];
+        grouped[f.rule_id].push(f);
+      });
+
+      let rows = '';
+      Object.entries(grouped).forEach(([ruleId, group]) => {
+        const f       = group[0];
+        const isViol  = group.some(g => g.violation);
+        const sevHtml = _sev(f.severity);
+        const src     = _srcTag(ruleId);
+        const objects = [...new Set(group.map(g => g.affected_object).filter(Boolean))];
+        const objHtml = objects.length
+          ? objects.map(o => `<code style="font-size:.68rem;margin-right:.2rem;">${o}</code>`).join('')
+          : '—';
+        const evidHtml = (f.evidence || []).slice(0, 2).map(e =>
+          `<span style="display:block;font-size:.7rem;color:var(--color-text-muted);
+                         font-style:italic;margin-top:.12rem;">"${e}"</span>`
+        ).join('');
+        const violBadge = isViol
+          ? `<span style="font-size:.62rem;font-weight:700;color:var(--color-high);">✗ Violated</span>`
+          : `<span style="font-size:.62rem;color:var(--color-low);">✓ Pass</span>`;
+
+        const countNote = group.length > 1
+          ? ` <span style="font-size:.64rem;color:var(--color-text-muted);">
+               (${group.length} activities)</span>` : '';
+
+        rows += `<div style="padding:.45rem 0;border-bottom:1px solid var(--color-border-light);
+                              display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;
+                              align-items:start;">
+                   <div style="display:flex;flex-direction:column;gap:.2rem;padding-top:.05rem;">
+                     ${sevHtml}
+                     ${src}
+                   </div>
+                   <div>
+                     <div style="font-size:.76rem;font-weight:600;
+                                  color:var(--color-text-primary);margin-bottom:.1rem;">
+                       <code style="font-size:.72rem;">${ruleId}</code>${countNote}
+                     </div>
+                     <div style="font-size:.74rem;color:var(--color-text-secondary);
+                                  line-height:1.45;">${f.explanation || '—'}</div>
+                     ${objHtml !== '—' ? `<div style="margin-top:.25rem;">${objHtml}</div>` : ''}
+                     ${evidHtml}
+                   </div>
+                   <div style="text-align:right;padding-top:.05rem;">${violBadge}</div>
+                 </div>`;
+      });
+
+      s3 += `<div style="display:flex;align-items:center;justify-content:space-between;
+                          margin-bottom:.4rem;">
+               ${_secHeader('≡', 'Rule & Evidence Audit', allFindings.length, 'var(--color-accent)')}
+               <button onclick="document.getElementById('${auditId}').classList.toggle('hidden')"
+                 style="font-size:.7rem;background:none;border:none;cursor:pointer;
+                        color:var(--color-accent);font-family:var(--font);padding:0;
+                        white-space:nowrap;">▼ Toggle</button>
+             </div>
+             <div id="${auditId}" style="margin-top:-.3rem;">
+               ${rows}
+             </div>`;
+    }
+
+    // ── Approval status pill ──────────────────────────────────────────
+    const statusMap = {
+      READY_FOR_SME_REVIEW:      { text: 'Ready for SME Review',      col: 'var(--color-medium)' },
+      NEEDS_MORE_EVIDENCE:       { text: 'Needs More Evidence',        col: 'var(--color-text-muted)' },
+      NO_NEW_CONDITION_REQUIRED: { text: 'No New Condition Required',  col: 'var(--color-low)' },
+    };
+    const st  = statusMap[sme.approval_status] || null;
+    const pill = st
+      ? `<span style="font-size:.66rem;font-weight:700;padding:.15rem .55rem;
+           border-radius:99px;background:${st.col}22;color:${st.col};
+           border:1px solid ${st.col}44;">${st.text}</span>`
+      : '';
+
+    // ── Assemble card ─────────────────────────────────────────────────
+    const card = document.createElement('div');
+    card.className = 'chat-bubble assistant initial-summary';
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;
+                  margin-bottom:.75rem;">
+        <span style="font-size:.68rem;font-weight:700;text-transform:uppercase;
+                     letter-spacing:.07em;color:var(--color-text-muted);">
+          Deep Analysis — Agent Pipeline
+        </span>
+        ${pill}
+      </div>
+
+      ${s1 ? `<div style="margin-bottom:.85rem;padding:.7rem .85rem;
+                           background:var(--color-surface-alt);
+                           border:1px solid var(--color-border);
+                           border-radius:var(--radius-md);">
+                ${s1}
+              </div>` : ''}
+
+      ${s2 ? `<div style="margin-bottom:.85rem;padding:.7rem .85rem;
+                           background:var(--color-surface-alt);
+                           border:1px solid var(--color-border);
+                           border-radius:var(--radius-md);">
+                ${s2}
+              </div>` : ''}
+
+      ${s3 ? `<div style="padding:.7rem .85rem;
+                           background:var(--color-surface-alt);
+                           border:1px solid var(--color-border);
+                           border-radius:var(--radius-md);">
+                ${s3}
+              </div>` : ''}
+
+      <p class="chat-rag-notice" style="margin-top:.6rem;">
+        ✦ Structured analysis by Rule Matching · Gap Analyser · SME Agent
       </p>
-      ${html}
-      ${approvalStatus ? `
-      <p style="margin-top:.6rem;font-size:.72rem;
-                color:${statusColor};font-weight:600;">
-        Status: ${approvalStatus.replace(/_/g,' ')}
-      </p>` : ''}
-      <p class="chat-rag-notice">✦ Structured analysis by Rule Matching · Gap Analyser · SME Agent</p>
     `;
-    el.appendChild(div);
+    el.appendChild(card);
     el.scrollTop = el.scrollHeight;
   }
 
