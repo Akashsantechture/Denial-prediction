@@ -1,15 +1,15 @@
 {
-    "roc_auc": 0.8752918935464422,
-    "pr_auc": 0.814323205779539,
-    "accuracy": 0.7887016377877997,
-    "precision": 0.6866087281562471,
-    "recall": 0.7870808784145689,
-    "f1": 0.7334198442802955,
-    "train_rows": 499753,
-    "test_rows": 126390,
+    "roc_auc": 0.8763247543736998,
+    "pr_auc": 0.8147464695884574,
+    "accuracy": 0.7890534274112814,
+    "precision": 0.6882080770768674,
+    "recall": 0.7838986726815304,
+    "f1": 0.7329433116692183,
+    "train_rows": 501282,
+    "test_rows": 124861,
     "train_unique_claims": 83473,
     "test_unique_claims": 20869,
-    "feature_count": 38,
+    "feature_count": 40,
     "excluded_features": [
         "activity_denied",
         "haad_claim_id",
@@ -18,7 +18,9 @@
         "claim_net",
         "activity_gross",
         "billing_lag_days",
-        "billing_lag_missing_flag"
+        "billing_lag_missing_flag",
+        "secondary_diagnosis_codes",
+        "prior_auth_id"
     ],
     "categorical_features": [
         "activity_code",

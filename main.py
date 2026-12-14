@@ -51,6 +51,7 @@ KSA_REASON_LABEL_ENCODER = None
 # ============================================================
 
 # XGBoost denial score model (38 features)
+# XGBoost denial score model (40 features)
 FEATURE_ORDER = [
     "activity_code",
     "activity_quantity",
@@ -90,12 +91,16 @@ FEATURE_ORDER = [
     "network",
     "payer_id",
     "receiver_id",
+    "pauth_present",
+    "highcost_flag",
 ]
 
-# denial_reason SHAP model (36 features) — no financials, no payer_name/payer_id
+# denial_reason SHAP model (38 features)
 REASON_FEATURE_ORDER = [
     "activity_code",
     "activity_quantity",
+    "pauth_present",
+    "highcost_flag",
     "patient_age",
     "gender",
     "encounter_type",
@@ -372,6 +377,61 @@ def model_info():
         "shap_enabled": True,
         "interaction_enabled": False
     }
+
+
+# ============================================================
+# MODEL METRICS
+# ============================================================
+
+@app.get("/model-metrics")
+def model_metrics(region: str = "uae"):
+    """
+    Returns model performance metrics from the pre-computed metrics.json
+    for the requested region (uae or ksa).
+    Reads from: models/{region}/prediction_score/metrics.json
+    Safe: read-only, no DB, no model inference.
+    """
+    import json
+    from pathlib import Path
+
+    region = region.lower()
+    if region not in ("uae", "ksa"):
+        region = "uae"
+
+    base = Path(__file__).resolve().parent
+    metrics_path = base / "models" / region / "prediction_score" / "metrics.json"
+
+    if not metrics_path.exists():
+        return {
+            "region": region,
+            "roc_auc": None, "pr_auc": None,
+            "accuracy": None, "precision": None,
+            "recall": None, "f1": None,
+            "train_rows": None, "test_rows": None,
+        }
+
+    try:
+        m = json.loads(metrics_path.read_text(encoding="utf-8"))
+        return {
+            "region":     region,
+            "roc_auc":    m.get("roc_auc"),
+            "pr_auc":     m.get("pr_auc"),
+            "accuracy":   m.get("accuracy"),
+            "precision":  m.get("precision"),
+            "recall":     m.get("recall"),
+            "f1":         m.get("f1"),
+            "train_rows": m.get("train_rows"),
+            "test_rows":  m.get("test_rows"),
+        }
+    except Exception as exc:
+        return {
+            "region": region,
+            "roc_auc": None, "pr_auc": None,
+            "accuracy": None, "precision": None,
+            "recall": None, "f1": None,
+            "train_rows": None, "test_rows": None,
+            "error": str(exc),
+        }
 
 
 # ============================================================

@@ -129,18 +129,19 @@
   }
 
   // ------------------------------------------------------------------ //
-  // Static KPI Strip — hardcoded values, no API calls
+  // Static KPI Strip + live model metrics from prediction API (port 8000)
   // ------------------------------------------------------------------ //
-  function loadLiveKPIs() {
-    const region = window.regionManager?.getRegionCode() || 'uae';
+  async function loadLiveKPIs() {
+    const PREDICT_API = 'http://127.0.0.1:8000';
+    const region      = window.regionManager?.getRegionCode() || 'uae';
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-    // Card 1 — Claims Processed
+    // Card 1 — Claims Processed (static)
     set('lkpi-total-val', '1,284');
     const totalSub = document.getElementById('lkpi-total-sub');
     if (totalSub) { totalSub.textContent = '▲12 as of today'; totalSub.className = 'live-kpi-sub up'; }
 
-    // Card 2 — Avg Denial Score
+    // Card 2 — Avg Denial Score (static)
     set('lkpi-avg-val', '61.4%');
     const avgSub = document.getElementById('lkpi-avg-sub');
     if (avgSub) { avgSub.textContent = '▲2.1% vs last week'; avgSub.className = 'live-kpi-sub up'; }
@@ -167,11 +168,21 @@
       }, { displayModeBar: false, responsive: true });
     }
 
-    // Card 4 — Model Metrics (region-specific)
-    const uae = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.7887, precision: 0.6866 };
-    const ksa = { roc_auc: 0.5740, pr_auc: 0.3803, accuracy: 0.6101, precision: 0.3834 };
-    const m   = region === 'ksa' ? ksa : uae;
-    const fmt = v => (v * 100).toFixed(1) + '%';
+    // Card 4 — Model Metrics: live from prediction API, fallback to known values
+    const uaeFallback = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.7887, precision: 0.6866 };
+    const ksaFallback = { roc_auc: 0.5740, pr_auc: 0.3803, accuracy: 0.6101, precision: 0.3834 };
+    const fallback    = region === 'ksa' ? ksaFallback : uaeFallback;
+
+    let m = fallback;
+    try {
+      const r = await fetch(`${PREDICT_API}/model-metrics?region=${region}`);
+      if (r.ok) {
+        const data = await r.json();
+        if (data.roc_auc != null) m = data;
+      }
+    } catch (_) { /* prediction API offline — use fallback */ }
+
+    const fmt = v => v != null ? (v * 100).toFixed(1) + '%' : '—';
     set('lm-auc',     fmt(m.roc_auc));
     set('lm-pr',      fmt(m.pr_auc));
     set('lm-acc',     fmt(m.accuracy));
@@ -515,7 +526,7 @@
             ? `${currencyCode} ${gross.toLocaleString(currencyLocale, { minimumFractionDigits: 2 })}`
             : gross}</td>
           <td><span class="denial-verdict ${denied ? 'denied' : 'approved'}">
-            ${denied ? '⚠ Likely Denied' : '✓ Likely Approved'}
+            ${denied ? `${Icon('alert', { size: 12 })} Likely Denied` : `${Icon('check', { size: 12 })} Likely Approved`}
           </span></td>
           ${reasonCell}
           <td class="driver-pills-cell">
@@ -541,7 +552,7 @@
 
     sel.innerHTML = preds.map((pred, idx) => {
       const pct    = (pred.denial_probability * 100).toFixed(1);
-      const flag   = pred.predicted_denial ? ' ⚠' : ' ✓';
+      const flag   = pred.predicted_denial ? ' ✗' : ' ✓';
       const isTop  = sortedByRisk[0]._origIdx === idx ? ' ★ Highest risk' : '';
       const cptLabel = isKSA ? '' : ` · ${pred.cpt_category}`;
       return `<option value="${idx}">
@@ -584,7 +595,7 @@
     // KPI — denial probability
     _setKPI('kpi-prob',
       `${actPct.toFixed(1)}%`, riskClass,
-      pred.predicted_denial ? '⚠ Predicted denied' : '✓ Predicted approved'
+      pred.predicted_denial ? '✗ Predicted denied' : '✓ Predicted approved'
     );
 
     // KPI — top reason driver name (replaces confidence)
@@ -626,10 +637,10 @@
       badgeRow.innerHTML = `
         ${isKSA ? '' : `<span class="cpt-badge">${pred.cpt_category || '—'}</span>`}
         <span class="denial-verdict ${pred.predicted_denial ? 'denied' : 'approved'}">
-          ${pred.predicted_denial ? '⚠ Likely Denied' : '✓ Likely Approved'}
+          ${pred.predicted_denial ? `${Icon('alert', { size: 12 })} Likely Denied` : `${Icon('check', { size: 12 })} Likely Approved`}
         </span>
         ${reasonBadge}
-        <span class="kpi-sub" style="font-size:.78rem;">
+        <span class="kpi-sub" style="font-size:var(--fs-xs);">
           Claim-level score: <strong>${_lastResult.claim_summary.claim_denial_probability_pct.toFixed(1)}%</strong>
         </span>`;
     }
@@ -736,7 +747,7 @@
           <td><code>${pred.activity_code}</code></td>
           ${isKSA ? '' : `<td><span class="cpt-badge">${pred.cpt_category || '—'}</span></td>`}
           <td><span class="denial-verdict ${denied ? 'denied' : 'approved'}">
-            ${denied ? '⚠ Denied' : '✓ Approved'}
+            ${denied ? `${Icon('alert', { size: 12 })} Denied` : `${Icon('check', { size: 12 })} Approved`}
           </span></td>
           ${reasonCell}
           ${driverCell(0)}
@@ -798,7 +809,7 @@
       const preds = _lastResult.predictions ?? [];
       sel.innerHTML = preds.map((pred, idx) => {
         const pct  = (pred.denial_probability * 100).toFixed(1);
-        const flag = pred.predicted_denial ? ' ⚠' : ' ✓';
+        const flag = pred.predicted_denial ? ' ✗' : ' ✓';
         return `<option value="${idx}">#${idx + 1} · ${pred.activity_code} · ${pct}%${flag}</option>`;
       }).join('');
       // Default to highest-risk DENIED activity; fall back to highest-risk overall
@@ -953,7 +964,7 @@
         <button type="button" class="btn-add-sec-dx" title="Add secondary diagnosis">+ Secondary DX</button>
       </td>
       <td>
-        <button type="button" class="btn-remove-act" title="Remove activity">✕</button>
+        <button type="button" class="btn-remove-act" title="Remove activity" aria-label="Remove activity">${Icon('x', { size: 13 })}</button>
       </td>`;
 
     // Wire remove-activity button
@@ -984,7 +995,7 @@
     wrapper.innerHTML = `
       <input class="sec-dx-code field-inline" type="text"
              value="${value}" placeholder="e.g. E11.9" style="width:90px;" />
-      <button type="button" class="btn-remove-sec-dx" title="Remove">✕</button>`;
+      <button type="button" class="btn-remove-sec-dx" title="Remove" aria-label="Remove">${Icon('x', { size: 12 })}</button>`;
     wrapper.querySelector('.btn-remove-sec-dx').addEventListener('click', () => wrapper.remove());
     container.appendChild(wrapper);
     wrapper.querySelector('.sec-dx-code').focus();
@@ -1028,7 +1039,7 @@
         const body  = btn.nextElementSibling;
         const arrow = btn.querySelector('.expander-arrow');
         body?.classList.toggle('open');
-        if (arrow) arrow.textContent = body?.classList.contains('open') ? '▲' : '▼';
+        if (arrow) arrow.innerHTML = Icon(body?.classList.contains('open') ? 'chevron-up' : 'chevron-down', { size: 13 });
       });
     });
   }

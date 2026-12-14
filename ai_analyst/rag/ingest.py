@@ -187,6 +187,8 @@ def _enriched_metadata(rule: Dict[str, Any]) -> Dict[str, Any]:
     medical = doc.get("medical") or {}
     logic = doc.get("subrule_logic") or {}
     codes = rule.get("codes") or {}
+    scope = rule.get("payer_scope") or {}
+    checks = rule.get("drl_checks")
 
     meta = {
         "rule_id":            rule["rule_id"],
@@ -215,6 +217,18 @@ def _enriched_metadata(rule: Dict[str, Any]) -> Dict[str, Any]:
         "ticket_resolution":  filters.get("ticket_resolution"),
         "needs_review":       bool(filters.get("needs_review")),
         "has_related_tickets": bool(filters.get("has_related_tickets")),
+        # payer / receiver scope from the rule's DRL condition (authoritative)
+        "payer_scope":        scope.get("scope", "unknown"),
+        "receiver_in":        scope.get("receiver_in"),
+        "receiver_not_in":    scope.get("receiver_not_in"),
+        "payer_in":           scope.get("payer_in"),
+        "payer_not_in":       scope.get("payer_not_in"),
+        # what the claim must contain for the DRL to fire, and where Thynk
+        # runs it (rule_search.preconditions_status, orchestrator engine check)
+        "has_drl":            checks is not None,
+        "preconditions_json": json.dumps((checks or {}).get("preconditions") or {}),
+        "engine_contexts":    (checks or {}).get("contexts"),
+        "engine_history":     bool((checks or {}).get("uses_history")),
         # documentation
         "defining_ticket":    doc.get("defining_ticket"),
         "ticket_summary":     doc.get("ticket_summary"),

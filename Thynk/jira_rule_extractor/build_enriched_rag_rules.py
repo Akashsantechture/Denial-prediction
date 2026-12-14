@@ -25,11 +25,20 @@ Matching (deterministic, no fuzzy matching)
                                                (often archived/merged into this one)
                           relation "mentions": the ticket defines another rule
     5. Regulator/payer:   whole-word match of the classifier's name lists over
-                          ticket summary + medical text.
+                          ticket summary + medical text (descriptive only).
+    6. Payer scope:       the receiver / payer IDs the rule's executable DRL
+                          condition limits it to or excludes (drl_scope.py).
+                          Authoritative: the Jira text can be out of date.
 
 Per rule
     embed_text      retrieval_text + short guideline sentence + regulator/payer
     filters         flat scalar fields usable as vector-store metadata
+    payer_scope     receiver_in / receiver_not_in / payer_in / payer_not_in
+                    and scope ("all", "limited", "dynamic") from the DRL
+    drl_checks      facts the claim must contain for the rule to fire
+                    (activity / diagnosis codes, provider) and the Thynk
+                    contexts it runs in (drl_preconditions.py); null when
+                    the rule has no DRL
     documentation   full medical text, sub-rule logic, related tickets
 """
 
@@ -40,6 +49,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from classify_medical_documentation import PAYER_NAMES, REGULATOR_NAMES, classify_record
+from drl_preconditions import engine_profile, extract_preconditions
+from drl_scope import extract_scope, helper_id_lists
 
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parents[1]
@@ -47,6 +58,7 @@ PROJECT_ROOT = HERE.parents[1]
 RAG_FILE = PROJECT_ROOT / "Thynk" / "thynk_rule_converter" / "output" / "thynk_rules_rag.json"
 JIRA_FILE = HERE / "output" / "jira_closed_rules.json"
 CLASSIFIED_FILE = HERE / "output" / "medical_documentation_classified.json"
+DRL_DIR = PROJECT_ROOT / "Thynk" / "thynk_rule_converter" / "output" / "extracted_rules"
 OUTPUT_FILE = PROJECT_ROOT / "thynk_rules_rag_enriched.json"
 
 MEDICAL_FIELD = "customfield_10033"
@@ -317,8 +329,27 @@ def build_embed_text(rule, ticket):
     return " ".join(parts)
 
 
+def load_drl_facts():
+    """rule_id -> (payer scope, drl checks), read from the rule's DRL condition."""
+    scopes, checks = {}, {}
+    for path in sorted(DRL_DIR.glob("*.json")):
+        package = load_json(path)
+        if "rules" not in package:
+            continue
+        helpers = helper_id_lists(package.get("helper_functions"))
+        for drl_rule in package["rules"]:
+            when = drl_rule.get("when_block")
+            scopes[drl_rule["rule_id"]] = extract_scope(when, helper_lists=helpers)
+            checks[drl_rule["rule_id"]] = {
+                "preconditions": extract_preconditions(when),
+                **engine_profile(when),
+            }
+    return scopes, checks
+
+
 def main():
     rag = load_json(RAG_FILE)
+    payer_scopes, drl_checks = load_drl_facts()
     rules = rag["rules"]
     jira_records = load_json(JIRA_FILE)
     classified = {r["ticket_key"]: r for r in load_json(CLASSIFIED_FILE)}
@@ -412,6 +443,9 @@ def main():
             "needs_review": needs_review,
             "has_related_tickets": bool(related_list),
         }
+        scope = payer_scopes.get(rid) or {"scope": "unknown"}
+        record["payer_scope"] = scope
+        record["drl_checks"] = drl_checks.get(rid)
         record["documentation"] = {
             "defining_ticket": ticket["ticket_key"] if ticket else None,
             "ticket_summary": ticket["summary"] if ticket else None,
@@ -432,6 +466,11 @@ def main():
         stats["guideline_in_embed_text"] += "Guideline:" in record["embed_text"]
         stats["with_related_tickets"] += bool(related_list)
         stats["needs_review"] += needs_review
+        stats[f"payer_scope.{scope['scope']}"] += 1
+        check = drl_checks.get(rid)
+        stats["drl_checks.with_preconditions"] += bool(check and any(check["preconditions"].values()))
+        stats["drl_checks.uses_history"] += bool(check and check["uses_history"])
+        stats["drl_checks.missing"] += check is None
 
     output = {
         "source": rag.get("source"),
@@ -442,6 +481,7 @@ def main():
             "rules": str(RAG_FILE.relative_to(PROJECT_ROOT)),
             "jira_export": str(JIRA_FILE.relative_to(PROJECT_ROOT)),
             "classified_documentation": str(CLASSIFIED_FILE.relative_to(PROJECT_ROOT)),
+            "drl_rules": str(DRL_DIR.relative_to(PROJECT_ROOT)),
         },
         "embed_field": "embed_text",
         "id_field": "rule_id",

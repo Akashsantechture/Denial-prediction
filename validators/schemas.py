@@ -21,6 +21,13 @@ class Activity(BaseModel):
     activity_gross:    float        # kept for UI risk-amount calc — not fed to models
     diagnoses:         List[Diagnosis]
 
+    # New binary model features — optional so existing payloads don't break.
+    # pauth_present : 1 if a prior authorisation ID was issued for this activity.
+    # highcost_flag : 1 if the activity was flagged as high-cost in the source system.
+    # Both default to 0 (absent/not flagged) when not provided.
+    pauth_present: Optional[int] = 0
+    highcost_flag: Optional[int] = 0
+
 
 # ==========================================================
 # CLAIM

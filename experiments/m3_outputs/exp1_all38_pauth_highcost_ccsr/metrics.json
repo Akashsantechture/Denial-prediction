@@ -1,0 +1,20 @@
+{
+    "experiment": "exp1_all38_pauth_highcost_ccsr",
+    "description": "38 production features + pauth_present + highcost_flag + 554 CCSR",
+    "roc_auc": 0.8789676553106756,
+    "pr_auc": 0.8166803551809015,
+    "accuracy": 0.7892028781605499,
+    "precision": 0.6815717903029166,
+    "recall": 0.7972181391369211,
+    "f1": 0.7348729978967805,
+    "feature_count": 594,
+    "ccsr_feature_count": 554,
+    "high_level_secondary_count": 21,
+    "train_rows": 501758,
+    "test_rows": 124385,
+    "train_unique_claims": 83473,
+    "test_unique_claims": 20869,
+    "random_state": 42,
+    "test_size": 0.2,
+    "scale_pos_weight": 1.7242658037474006
+}

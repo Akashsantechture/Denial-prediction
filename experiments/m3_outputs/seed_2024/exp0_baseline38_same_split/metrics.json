@@ -1,0 +1,20 @@
+{
+    "experiment": "exp0_baseline38_same_split",
+    "description": "38 production features only (live model's feature set), same split",
+    "roc_auc": 0.8745073006462615,
+    "pr_auc": 0.8113545345488459,
+    "accuracy": 0.7859600991504825,
+    "precision": 0.6803400198907883,
+    "recall": 0.7898394440450516,
+    "f1": 0.7310119563683287,
+    "feature_count": 38,
+    "ccsr_feature_count": 0,
+    "high_level_secondary_count": 21,
+    "train_rows": 501484,
+    "test_rows": 124659,
+    "train_unique_claims": 83473,
+    "test_unique_claims": 20869,
+    "random_state": 2024,
+    "test_size": 0.2,
+    "scale_pos_weight": 1.7275466525979146
+}

@@ -13,13 +13,13 @@
   --color-bg:           #0F1117;
   --color-surface:      #161B27;
   --color-surface-alt:  #1C2233;
-  --color-border:       #252D3D;
-  --color-border-light: #1E2638;
+  --color-border:       #334059;
+  --color-border-light: #273147;
 
   /* --- Text --- */
   --color-text-primary:   #E2E8F0;
   --color-text-secondary: #94A3B8;
-  --color-text-muted:     #4E5D78;
+  --color-text-muted:     #8190AA;   /* 5.3:1 on surface — passes WCAG AA */
 
   /* --- Semantic risk — desaturated, readable, not garish --- */
   --color-high:         #E05252;
@@ -56,6 +56,16 @@
 
   /* --- Font --- */
   --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* --- Type scale (root = 14px). Nothing in the UI goes below --fs-xs. --- */
+  --fs-xs:   .82rem;   /* 11.5px — badges, captions, uppercase labels   */
+  --fs-sm:   .92rem;   /* 12.9px — secondary text, table cells          */
+  --fs-base: 1rem;     /* 14px   — body                                 */
+  --fs-md:   1.2rem;   /* 16.8px — card / section titles                */
+  --fs-lg:   1.5rem;   /* 21px   — page headings                        */
+  --fs-xl:   2rem;     /* 28px   — KPI values                           */
+  --fs-2xl:  2.6rem;   /* 36px   — hero numbers                         */
 }
 
 html { font-size: 14px; }
@@ -80,8 +90,8 @@ a { color: var(--color-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 code {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  font-size: .9em;
   background: var(--color-border-light);
   padding: 0.1rem 0.35rem;
   border-radius: var(--radius-sm);
@@ -96,8 +106,11 @@ hr {
 
 /* --- Utility helpers --- */
 .text-muted   { color: var(--color-text-muted); }
-.text-sm      { font-size: 0.82rem; }
-.text-xs      { font-size: 0.75rem; }
+.text-sm      { font-size: var(--fs-sm); }
+.text-xs      { font-size: var(--fs-xs); }
+
+/* --- Icons (js/icons.js) --- */
+.icon { display: inline-block; vertical-align: -0.15em; flex-shrink: 0; }
 .font-bold    { font-weight: 700; }
 .font-semibold{ font-weight: 600; }
 .mt-1 { margin-top: .25rem; }
@@ -123,12 +136,12 @@ hr {
   --color-bg:           #F7F8FA;
   --color-surface:      #FFFFFF;
   --color-surface-alt:  #F1F3F7;
-  --color-border:       #DDE1EA;
-  --color-border-light: #E8EBF0;
+  --color-border:       #C4CCDA;
+  --color-border-light: #DCE1EA;
 
   --color-text-primary:   #16202E;
   --color-text-secondary: #4A5568;
-  --color-text-muted:     #8896A8;
+  --color-text-muted:     #5B6A7F;   /* 4.9:1 on surface-alt — passes WCAG AA */
 
   --color-high:         #C0392B;
   --color-high-bg:      #FDF0EF;

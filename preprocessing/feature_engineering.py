@@ -39,6 +39,10 @@ def build_activity_dataframe(request):
             "activity_quantity":  activity.activity_quantity,
             "activity_gross":     activity.activity_gross,   # UI only
 
+            # ── New binary features ───────────────────────
+            "pauth_present": int(activity.pauth_present or 0),
+            "highcost_flag":  int(activity.highcost_flag or 0),
+
             # ── Patient ───────────────────────────────────
             "patient_age":  request.patient_age,
             "gender":       request.gender,

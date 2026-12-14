@@ -36,11 +36,11 @@ const Charts = (() => {
   function _font()    { return { family: 'Inter, system-ui, sans-serif', size: 12, color: _cssVar('--color-text-primary', '#E2E8F0') }; }
   function _paperBg() { return 'rgba(0,0,0,0)'; }
   function _plotBg()  { return _cssVar('--color-chart-bg', '#121827'); }
-  function _muted()   { return _cssVar('--color-text-muted', '#4E5D78'); }
+  function _muted()   { return _cssVar('--color-text-muted', '#8190AA'); }
 
   const FONT     = { family: 'Inter, system-ui, sans-serif', size: 12, color: '#E2E8F0' };
   const PAPER_BG = 'rgba(0,0,0,0)';
-  const PLOT_BG  = '#161323';
+  const PLOT_BG  = '#121827';   // matches --color-chart-bg
 
   const COLORS = {
     high:     '#E05252',
@@ -48,8 +48,8 @@ const Charts = (() => {
     low:      '#3D9E6E',
     accent:   '#4C7EE0',
     dark:     '#E2E8F0',
-    muted:    '#4E5D78',
-    gridline: '#252D3D',
+    muted:    '#8190AA',
+    gridline: '#334059',
   };
 
   const PLOTLY_CFG = { responsive: true, displayModeBar: false };
@@ -73,7 +73,7 @@ const Charts = (() => {
   function gauge(elId, prob_pct) {
     const light     = _isLight();
     const fontColor = _cssVar('--color-text-primary', light ? '#16202E' : '#E2E8F0');
-    const mutedColor= _cssVar('--color-text-muted',   light ? '#8896A8' : '#4E5D78');
+    const mutedColor= _cssVar('--color-text-muted',   light ? '#5B6A7F' : '#8190AA');
     const bgColor   = light ? '#F7F8FA' : '#161B27';
     const ringBg    = light ? '#E8EBF0' : '#1C2233';
 
@@ -106,7 +106,7 @@ const Charts = (() => {
           range:     [0, 100],
           tickwidth: 1,
           tickcolor: mutedColor,
-          tickfont:  { size: 10, color: mutedColor },
+          tickfont:  { size: 11, color: mutedColor },
           ticksuffix: '%',
           dtick: 20,
         },
@@ -150,7 +150,7 @@ const Charts = (() => {
     const paperBg = _paperBg();
     const plotBg  = _plotBg();
     const muted   = _muted();
-    const gridCol = _cssVar('--color-border', '#252D3D');
+    const gridCol = _cssVar('--color-border', '#334059');
 
     Plotly.react(elId, [{
       type: 'waterfall',
@@ -165,8 +165,8 @@ const Charts = (() => {
       text:         values.map(v => (v >= 0 ? '+' : '') + v.toFixed(3)),
       textposition: 'auto',
       insidetextanchor: 'middle',
-      textfont:     { size: 10, color: '#fff' },
-      outsidetextfont: { size: 10, color: font.color },
+      textfont:     { size: 11, color: '#fff' },
+      outsidetextfont: { size: 11, color: font.color },
     }], {
       paper_bgcolor: paperBg,
       plot_bgcolor:  plotBg,
@@ -187,7 +187,7 @@ const Charts = (() => {
         showarrow: false,
         xref: 'paper', yref: 'paper',
         x: 0.5, y: -0.22,
-        font:  { size: 10, color: muted },
+        font:  { size: 11, color: muted },
         align: 'center',
       }],
     }, PLOTLY_CFG);
@@ -207,7 +207,7 @@ const Charts = (() => {
     const paperBg = _paperBg();
     const plotBg  = _plotBg();
     const muted   = _muted();
-    const gridCol = _cssVar('--color-border', '#252D3D');
+    const gridCol = _cssVar('--color-border', '#334059');
 
     const yLabels = contributions.map(c => {
       const pct = (c.shareP != null && c.shareP > 0) ? ` · ${c.shareP.toFixed(1)}%` : '';
@@ -241,7 +241,7 @@ const Charts = (() => {
         showscale: true,
         colorbar: {
           thickness: 12, tickvals: [0.05, 0.5, 0.95],
-          ticktext: ['Weak', 'Med', 'Strong'], tickfont: { size: 9 },
+          ticktext: ['Weak', 'Med', 'Strong'], tickfont: { size: 11 },
           len: 0.55, yanchor: 'middle', y: 0.5,
           x: 1.02, xanchor: 'left', outlinewidth: 0,
         },
@@ -270,7 +270,7 @@ const Charts = (() => {
         text: 'Impact strength', showarrow: false,
         xref: 'paper', yref: 'paper',
         x: 1.085, y: 0.82,
-        font: { size: 9, color: muted }, align: 'center', xanchor: 'center',
+        font: { size: 11, color: muted }, align: 'center', xanchor: 'center',
       }],
     }, PLOTLY_CFG);
   }
@@ -298,7 +298,7 @@ const Charts = (() => {
     const paperBg = _paperBg();
     const plotBg  = _plotBg();
     const muted   = _muted();
-    const gridCol = _cssVar('--color-border', '#252D3D');
+    const gridCol = _cssVar('--color-border', '#334059');
 
     Plotly.react(elId, [
       {
@@ -311,7 +311,7 @@ const Charts = (() => {
           showscale: true,
           colorbar: {
             thickness: 10, tickvals: [0.05, 0.95], ticktext: ['Match', 'Mismatch'],
-            tickfont: { size: 9 }, len: 0.45, yanchor: 'middle', y: 0.5,
+            tickfont: { size: 11 }, len: 0.45, yanchor: 'middle', y: 0.5,
             x: 1.02, xanchor: 'left', outlinewidth: 0,
           },
         },
@@ -344,7 +344,7 @@ const Charts = (() => {
       annotations: [{
         text: 'ICD–CPT match', showarrow: false,
         xref: 'paper', yref: 'paper', x: 1.085, y: 0.76,
-        font: { size: 9, color: muted }, align: 'center', xanchor: 'center',
+        font: { size: 11, color: muted }, align: 'center', xanchor: 'center',
       }],
     }, PLOTLY_CFG);
   }
@@ -367,7 +367,7 @@ const Charts = (() => {
     const paperBg = _paperBg();
     const plotBg  = _plotBg();
     const muted   = _muted();
-    const gridCol = _cssVar('--color-border', '#252D3D');
+    const gridCol = _cssVar('--color-border', '#334059');
 
     if (denial.length === 0) {
       Plotly.react(elId, [], {
@@ -446,11 +446,11 @@ const Charts = (() => {
       ],
       text: textArr,
       texttemplate: '%{text}',
-      textfont: { size: 10 },
+      textfont: { size: 11 },
       colorbar: {
         thickness: 12, ticksuffix: fmt === '.1f' ? '%' : '',
-        title: { text: 'Denial %', font: { size: 10 }, side: 'right' },
-        tickfont: { size: 9 },
+        title: { text: 'Denial %', font: { size: 11 }, side: 'right' },
+        tickfont: { size: 11 },
       },
       hoverongaps: false,
       hovertemplate: '<b>%{y}</b><br>%{x}<br>Denial rate: %{text}<extra></extra>',
@@ -459,8 +459,8 @@ const Charts = (() => {
       height: Math.max(380, yLabels.length * 30 + 130),
       margin: { l: lm, r: 90, t: 55, b: 100, pad: 4 },
       title:  { text: title, font: { size: 13 }, x: 0.5 },
-      xaxis:  { tickangle: -40, tickfont: { size: 10 } },
-      yaxis:  { tickfont: { size: 10 } },
+      xaxis:  { tickangle: -40, tickfont: { size: 11 } },
+      yaxis:  { tickfont: { size: 11 } },
     }, PLOTLY_CFG);
   }
 

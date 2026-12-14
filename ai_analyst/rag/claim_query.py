@@ -77,6 +77,10 @@ class ClaimQuery:
     activity_codes: List[str] = field(default_factory=list)
     diagnosis_codes: List[str] = field(default_factory=list)
     payer_values: List[str] = field(default_factory=list)
+    receiver_id: str = ""
+    payer_id: str = ""
+    payer_name: str = ""
+    provider_id: str = ""          # facility licence, for rule preconditions
     payer_is_driver: bool = False
     shap_drivers: List[str] = field(default_factory=list)
     # (label, text, weight): focused searches fused by weighted rank.
@@ -282,6 +286,11 @@ def build_claim_query(
         activity_codes=activity_codes,
         diagnosis_codes=_unique([primary_dx] + secondary_dx),
         payer_values=payer_values,
+        receiver_id=str(claim.get("receiver_id") or "").strip() if _present(claim.get("receiver_id")) else "",
+        payer_id=str(claim.get("payer_id") or "").strip() if _present(claim.get("payer_id")) else "",
+        payer_name=str(claim.get("payer_name") or "").strip() if _present(claim.get("payer_name")) else "",
+        provider_id=next((str(claim[k]).strip() for k in ("provider_id", "facility_id")
+                          if _present(claim.get(k))), ""),
         payer_is_driver=bool(shap_features & PAYER_FEATURES),
         shap_drivers=[p for _, p in shap_phrases],
     )

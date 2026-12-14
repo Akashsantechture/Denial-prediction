@@ -25,16 +25,16 @@
   border-bottom: 1px solid var(--color-border);
 }
 .sidebar-logo {
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--color-text-primary);
   display: flex;
   align-items: center;
   gap: .5rem;
 }
-.sidebar-logo span { font-size: 1.3rem; }
+.sidebar-logo span { font-size: var(--fs-md); }
 .sidebar-version {
-  font-size: .72rem;
+  font-size: var(--fs-xs);
   color: var(--color-text-muted);
   margin-top: .15rem;
 }
@@ -44,7 +44,7 @@
   margin: .75rem 1.25rem 0;
   padding: .4rem .7rem;
   border-radius: var(--radius-sm);
-  font-size: .76rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -63,7 +63,7 @@
 .health-badge.loading .health-dot { background: var(--color-medium); }
 
 .sidebar-endpoint {
-  font-size: .7rem;
+  font-size: var(--fs-xs);
   color: var(--color-text-muted);
   padding: .3rem 1.25rem 0;
 }
@@ -83,13 +83,13 @@
   padding: 1.1rem 2rem .9rem;
 }
 .page-title {
-  font-size: 1.55rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -.4px;
 }
 .page-subtitle {
-  font-size: .85rem;
+  font-size: var(--fs-sm);
   color: var(--color-text-muted);
   margin-top: .15rem;
 }
@@ -97,7 +97,7 @@
 /* Verdict banner */
 .verdict-banner {
   padding: .55rem 2rem;
-  font-size: .9rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   display: none;
   align-items: center;
@@ -125,7 +125,7 @@
   background: none;
   border: none;
   padding: .65rem 1.1rem;
-  font-size: .85rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -146,13 +146,13 @@
 
 /* ---- Section headings ---- */
 .section-title {
-  font-size: .95rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--color-text-primary);
   margin-bottom: .25rem;
 }
 .section-caption {
-  font-size: .78rem;
+  font-size: var(--fs-xs);
   color: var(--color-text-muted);
   margin-bottom: .85rem;
 }
@@ -193,7 +193,7 @@
   animation: spin .75s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.spinner-label { font-size: .85rem; color: var(--color-text-secondary); }
+.spinner-label { font-size: var(--fs-sm); color: var(--color-text-secondary); }
 
 /* ---- Placeholder ---- */
 .placeholder-box {
@@ -201,5 +201,5 @@
   padding: 3rem 2rem;
   color: var(--color-text-muted);
 }
-.placeholder-box .ph-icon { font-size: 2.5rem; margin-bottom: .75rem; }
-.placeholder-box p { font-size: .9rem; }
+.placeholder-box .ph-icon { display: flex; justify-content: center; margin-bottom: .75rem; opacity: .75; }
+.placeholder-box p { font-size: var(--fs-sm); }

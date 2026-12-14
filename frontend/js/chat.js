@@ -88,7 +88,7 @@ const Chat = (() => {
     
     // Add RAG badge for initial summary
     if (options.isInitialSummary && options.ragUsed) {
-      html += `<p class="chat-rag-notice">✦ Powered by ${window.regionManager?.getCurrentRegion().regulator || 'CHI'} rule knowledge base</p>`;
+      html += `<p class="chat-rag-notice">${Icon('sparkles', { size: 12 })} Powered by ${window.regionManager?.getCurrentRegion().regulator || 'CHI'} rule knowledge base</p>`;
     }
     
     div.innerHTML = html;
@@ -172,11 +172,11 @@ const Chat = (() => {
     const el = _badge();
     if (!el) return;
     if (_mode === 'LLM') {
-      el.textContent = 'Intelligence connected · ✦ Full Analysis';
+      el.innerHTML   = `${Icon('sparkles', { size: 11 })} Full Analysis`;
       el.className   = 'chat-mode-badge llm rag-on';
       el.title       = 'Gemini · Model predictions · Thynk validation · Knowledge base';
     } else if (_mode === 'RULE_BASED') {
-      el.textContent = '⚡ Rule-based';
+      el.innerHTML   = `${Icon('zap', { size: 11 })} Rule-based`;
       el.className   = 'chat-mode-badge rule';
       el.title       = 'AI Analyst unavailable — using local rule engine';
     } else {
@@ -246,7 +246,7 @@ const Chat = (() => {
   // Full single-activity breakdown block
   function _activityBlock(pred, idx, actPayload) {
     const pct     = (pred.denial_probability * 100).toFixed(1);
-    const verdict = pred.predicted_denial ? '⚠ LIKELY DENIED' : '✓ LIKELY APPROVED';
+    const verdict = pred.predicted_denial ? '✗ LIKELY DENIED' : '✓ LIKELY APPROVED';
     const gross   = actPayload?.activity_gross != null
       ? `AED ${parseFloat(actPayload.activity_gross).toLocaleString('en', { minimumFractionDigits: 2 })}`
       : '—';
@@ -385,7 +385,7 @@ ${drivers}`;
       if (preds.length === 0) return 'No activity predictions available.';
       const rows = preds.map((p, i) => {
         const pct  = (p.denial_probability * 100).toFixed(1);
-        const vrd  = p.predicted_denial ? '⚠ Denied' : '✓ Approved';
+        const vrd  = p.predicted_denial ? '✗ Denied' : '✓ Approved';
         const top3 = (p.top_drivers || []).slice(0, 3)
           .map(d => {
             const n = SHAP.DISPLAY_NAMES[d.feature] || d.feature;
@@ -623,7 +623,7 @@ ${drivers}`;
     // ── Default ──────────────────────────────────────────────────────────
     const actList = preds.map((p, i) =>
       `#${i + 1} \`${p.activity_code}\` ${(p.denial_probability * 100).toFixed(1)}%` +
-      ` ${p.predicted_denial ? '⚠' : '✓'}`
+      ` ${p.predicted_denial ? '✗' : '✓'}`
     ).join(' · ');
     return `This claim scores **${prob.toFixed(1)}%** (${level}) across ` +
       `${preds.length} activit${preds.length === 1 ? 'y' : 'ies'}:\n${actList}\n\n` +
@@ -726,7 +726,7 @@ ${drivers}`;
     const deniedCount = preds.filter(p => p.predicted_denial).length;
     const actSummary  = preds.map((p, i) =>
       `#${i + 1} \`${p.activity_code}\` **${(p.denial_probability * 100).toFixed(1)}%** ` +
-      `${p.predicted_denial ? '⚠' : '✓'}`
+      `${p.predicted_denial ? '✗' : '✓'}`
     ).join(' · ');
 
     // Show secondary dx count in greeting if any were submitted
@@ -770,7 +770,7 @@ ${drivers}`;
       const agentPending = document.createElement('div');
       agentPending.id    = 'agent-pending-indicator';
       agentPending.className = 'chat-message-system';
-      agentPending.textContent = '⏳ Running deep rule analysis in background...';
+      agentPending.innerHTML = `${Icon('clock', { size: 12 })} Running deep rule analysis in background…`;
       _msgs()?.appendChild(agentPending);
       _msgs().scrollTop = _msgs().scrollHeight;
 
@@ -782,7 +782,7 @@ ${drivers}`;
           if (sr.rag_used) {
             const badge = document.createElement('p');
             badge.className = 'chat-rag-notice';
-            badge.textContent = '✦ Analysis powered by Model · Thynk · Knowledge Base';
+            badge.innerHTML = `${Icon('sparkles', { size: 12 })} Analysis powered by Model · Thynk · Knowledge Base`;
             greetingBubble.appendChild(badge);
           }
         } else {
@@ -822,10 +822,10 @@ ${drivers}`;
       thinking.className = 'chat-bubble assistant';
       let html = _wrap(text);
       if (source === 'fallback' && _mode === 'LLM') {
-        html += `<p class="chat-fallback-notice">⚡ Local response — AI Analyst temporarily unavailable.</p>`;
+        html += `<p class="chat-fallback-notice">${Icon('zap', { size: 12 })} Local response — AI Analyst temporarily unavailable.</p>`;
       }
       if (ragUsed) {
-        html += `<p class="chat-rag-notice">✦ Response enhanced with rule knowledge base</p>`;
+        html += `<p class="chat-rag-notice">${Icon('sparkles', { size: 12 })} Response enhanced with rule knowledge base</p>`;
       }
       thinking.innerHTML = html;
       _msgs().scrollTop = _msgs().scrollHeight;
@@ -909,7 +909,9 @@ ${drivers}`;
     const sme     = data.sme_analysis  || {};
 
     const violations = (rm.findings || []).filter(f => f.violation);
-    const allFindings = rm.findings || [];
+    const checked     = rm.findings || [];
+    const allFindings = checked.filter(f => f.applicability !== 'NOT_APPLICABLE');
+    const notApplicable = checked.length - allFindings.length;
     const gaps        = ga.gaps || [];
     const actions     = sme.corrective_actions || [];
     const proposed    = sme.uncovered_conditions || [];
@@ -928,7 +930,7 @@ ${drivers}`;
         INFO:     { bg: 'var(--color-low-bg)',     border: 'var(--color-low-border)',    text: 'var(--color-low)'    },
       };
       const c = map[(s || '').toUpperCase()] || map.INFO;
-      return `<span style="font-size:.64rem;font-weight:700;padding:.12rem .4rem;
+      return `<span style="font-size:var(--fs-xs);font-weight:700;padding:.12rem .4rem;
         border-radius:3px;background:${c.bg};color:${c.text};
         border:1px solid ${c.border};white-space:nowrap;">${(s||'INFO').toUpperCase()}</span>`;
     };
@@ -937,7 +939,7 @@ ${drivers}`;
       const pct = Math.round((v || 0) * 100);
       const col = pct >= 80 ? 'var(--color-high)' : pct >= 60 ? 'var(--color-medium)' : 'var(--color-text-muted)';
       const label = pct >= 80 ? 'High Confidence' : pct >= 60 ? 'Medium' : 'Low';
-      return `<span style="font-size:.64rem;font-weight:600;color:${col};">${label} ${pct}%</span>`;
+      return `<span style="font-size:var(--fs-xs);font-weight:600;color:${col};">${label} ${pct}%</span>`;
     };
 
     // [Thynk] when Thynk fired this rule on the claim, else [Knowledge Base].
@@ -945,10 +947,8 @@ ${drivers}`;
       const id = (String(ruleId || '').match(/J\d+(?:\.\d+)?/) || [])[0];
       const isThynk = id && firedIds.has(id);
       return isThynk
-        ? `<span style="font-size:.62rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;
-            background:rgba(76,126,224,.12);color:var(--color-accent);border:1px solid rgba(76,126,224,.25);">[Thynk]</span>`
-        : `<span style="font-size:.62rem;font-weight:700;padding:.1rem .35rem;border-radius:3px;
-            background:rgba(61,158,110,.1);color:var(--color-low);border:1px solid var(--color-low-border);">[Knowledge Base]</span>`;
+        ? `<span class="audit-src thynk" title="Fired by the Thynk rule engine">Thynk</span>`
+        : `<span class="audit-src kb" title="Reference rule from the knowledge base">Knowledge Base</span>`;
     };
 
     // Extract CPT/rule references from an action string (e.g. "CPT 97110" or "83550")
@@ -958,7 +958,7 @@ ${drivers}`;
       const bare = txt.match(/\b(\d{5})\b/g) || [];
       const rule = txt.match(/\bJ\d{2,4}\.\d{1,2}\b/g) || [];
       [...new Set([...cpt, ...bare.slice(0, 2), ...rule.slice(0, 2)])].forEach(t =>
-        tags.push(`<code style="font-size:.68rem;">${t}</code>`)
+        tags.push(`<code style="font-size:var(--fs-xs);">${t}</code>`)
       );
       return tags.join(' ');
     };
@@ -975,25 +975,25 @@ ${drivers}`;
     // ── Section header helper ─────────────────────────────────────────
     const _secHeader = (icon, title, count, colorVar) =>
       `<div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.65rem;">
-         <span style="font-size:.7rem;font-weight:700;text-transform:uppercase;
-                      letter-spacing:.07em;color:${colorVar};">${icon} ${title}</span>
-         ${count != null ? `<span style="font-size:.64rem;font-weight:700;padding:.08rem .38rem;
-           border-radius:99px;background:${colorVar}22;color:${colorVar};">${count}</span>` : ''}
+         <span style="display:inline-flex;align-items:center;gap:.35rem;font-size:var(--fs-xs);font-weight:700;
+                      text-transform:uppercase;letter-spacing:.07em;color:${colorVar};">${icon} ${title}</span>
+         ${count != null ? `<span style="font-size:var(--fs-xs);font-weight:700;padding:.08rem .38rem;
+           border-radius:99px;background:color-mix(in srgb, ${colorVar} 14%, transparent);color:${colorVar};">${count}</span>` : ''}
        </div>`;
 
     // ── SECTION 1: Priority Fixes ─────────────────────────────────────
     let s1 = '';
     if (actions.length) {
-      s1 += _secHeader('↗', 'Priority Fixes', actions.length, 'var(--color-high)');
+      s1 += _secHeader(Icon('arrow-up-right', { size: 13 }), 'Priority Fixes', actions.length, 'var(--color-high)');
 
       if (quickFixes.length) {
-        s1 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
+        s1 += `<div style="font-size:var(--fs-xs);font-weight:700;color:var(--color-text-muted);
                             margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em;">
                  Quick Data / Validation Fixes</div>`;
         s1 += `<ul style="margin:0 0 .6rem;padding-left:1.1rem;">`;
         quickFixes.forEach(a => {
           const tags = _actionTags(a);
-          s1 += `<li style="font-size:.78rem;color:var(--color-text-secondary);
+          s1 += `<li style="font-size:var(--fs-xs);color:var(--color-text-secondary);
                              margin-bottom:.3rem;line-height:1.5;">
                    ${a}${tags ? ` <span style="margin-left:.3rem;">${tags}</span>` : ''}
                  </li>`;
@@ -1002,13 +1002,13 @@ ${drivers}`;
       }
 
       if (clinicalFixes.length) {
-        s1 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
+        s1 += `<div style="font-size:var(--fs-xs);font-weight:700;color:var(--color-text-muted);
                             margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.05em;">
                  Clinical &amp; Pre-Auth Fixes</div>`;
         s1 += `<ul style="margin:0;padding-left:1.1rem;">`;
         clinicalFixes.forEach(a => {
           const tags = _actionTags(a);
-          s1 += `<li style="font-size:.78rem;color:var(--color-text-secondary);
+          s1 += `<li style="font-size:var(--fs-xs);color:var(--color-text-secondary);
                              margin-bottom:.3rem;line-height:1.5;">
                    ${a}${tags ? ` <span style="margin-left:.3rem;">${tags}</span>` : ''}
                  </li>`;
@@ -1020,7 +1020,7 @@ ${drivers}`;
     // ── SECTION 2: Documentation & Coverage Gaps ──────────────────────
     let s2 = '';
     if (gaps.length) {
-      s2 += _secHeader('⬡', 'Documentation & Coverage Gaps', gaps.length, 'var(--color-medium)');
+      s2 += _secHeader(Icon('file-warning', { size: 13 }), 'Documentation & Coverage Gaps', gaps.length, 'var(--color-medium)');
       gaps.forEach(g => {
         const covLabel = {
           NO_APPLICABLE_RULE_FOUND:  'No Rule',
@@ -1028,51 +1028,31 @@ ${drivers}`;
           INSUFFICIENT_EVIDENCE:     'Insufficient Evidence',
         }[g.existing_rule_coverage] || g.existing_rule_coverage;
 
-        s2 += `<div style="display:flex;align-items:flex-start;gap:.6rem;
-                            padding:.45rem .6rem;margin-bottom:.4rem;
-                            background:var(--color-medium-bg);
-                            border:1px solid var(--color-medium-border);
-                            border-radius:var(--radius-sm);">
-                 <div style="flex:1;min-width:0;">
-                   <div style="font-size:.78rem;font-weight:600;
-                                color:var(--color-text-primary);margin-bottom:.18rem;">
-                     ${g.condition}
-                   </div>
-                   <div style="font-size:.74rem;color:var(--color-text-secondary);
-                                line-height:1.45;">${g.risk_reason}</div>
-                   ${g.affected_fields && g.affected_fields.length
-                     ? `<div style="margin-top:.3rem;">
-                          ${g.affected_fields.map(f =>
-                            `<code style="font-size:.66rem;margin-right:.25rem;">${f}</code>`
-                          ).join('')}
-                        </div>`
-                     : ''}
+        const fields = (g.affected_fields || [])
+          .map(f => `<span class="audit-obj">${f}</span>`).join('');
+        s2 += `<div class="gap-item">
+                 <div class="gap-title">${g.condition}</div>
+                 <div class="audit-tags">
+                   <span class="gap-chip">${_conf(g.confidence)}</span>
+                   <span class="gap-chip cov">${covLabel}</span>
                  </div>
-                 <div style="display:flex;flex-direction:column;align-items:flex-end;
-                              gap:.25rem;flex-shrink:0;">
-                   ${_conf(g.confidence)}
-                   <span style="font-size:.62rem;color:var(--color-text-muted);">
-                     ${covLabel}
-                   </span>
-                 </div>
+                 <div class="audit-expl">${g.risk_reason}</div>
+                 ${fields ? `<div class="audit-evid-wrap"><div class="audit-objs">
+                   <span class="audit-label">Affected fields</span>${fields}</div></div>` : ''}
                </div>`;
       });
 
-      // Proposed new rules (compact, inside section 2)
+      // Proposed new rules (inside section 2)
       if (proposed.length) {
-        s2 += `<div style="font-size:.68rem;font-weight:700;color:var(--color-text-muted);
-                            margin:.5rem 0 .3rem;text-transform:uppercase;letter-spacing:.05em;">
-                 Proposed New Rules — Pending SME Approval</div>`;
+        s2 += `<div class="proposed-heading">Proposed new rules · pending SME approval</div>`;
         proposed.forEach(p => {
-          s2 += `<div style="display:flex;align-items:center;gap:.5rem;
-                              padding:.35rem .6rem;margin-bottom:.3rem;
-                              border-left:2px solid var(--color-border);
-                              font-size:.76rem;color:var(--color-text-secondary);">
-                   ${_sev(p.severity)}
-                   <span style="font-weight:600;color:var(--color-text-primary);">
-                     ${p.condition_name}
-                   </span>
-                   <span>— ${p.business_problem}</span>
+          const name = String(p.condition_name || '').replace(/_+/g, ' ').trim();
+          s2 += `<div class="proposed-item">
+                   <div class="audit-head">
+                     <span class="gap-title" style="margin:0;">${name}</span>
+                     ${_sev(p.severity)}
+                   </div>
+                   <div class="audit-expl">${p.business_problem}</div>
                  </div>`;
         });
       }
@@ -1091,57 +1071,54 @@ ${drivers}`;
       });
 
       let rows = '';
-      Object.entries(grouped).forEach(([ruleId, group]) => {
+      const _rank = g => g.some(x => x.violation) ? 0 : g.some(x => x.applicability === 'UNCERTAIN') ? 1 : 2;
+      Object.entries(grouped).sort((a, b) => _rank(a[1]) - _rank(b[1])).forEach(([ruleId, group]) => {
         const f       = group[0];
         const isViol  = group.some(g => g.violation);
         const sevHtml = _sev(f.severity);
         const src     = _srcTag(ruleId);
         const objects = [...new Set(group.map(g => g.affected_object).filter(Boolean))];
-        const objHtml = objects.length
-          ? objects.map(o => `<code style="font-size:.68rem;margin-right:.2rem;">${o}</code>`).join('')
-          : '—';
-        const evidHtml = (f.evidence || []).slice(0, 2).map(e =>
-          `<span style="display:block;font-size:.7rem;color:var(--color-text-muted);
-                         font-style:italic;margin-top:.12rem;">"${e}"</span>`
-        ).join('');
-        const violBadge = isViol
-          ? `<span style="font-size:.62rem;font-weight:700;color:var(--color-high);">✗ Violated</span>`
-          : `<span style="font-size:.62rem;color:var(--color-low);">✓ Pass</span>`;
-
+        const objHtml = objects.map(o =>
+          `<span class="audit-obj">${o}</span>`).join('');
+        const evid    = (f.evidence || []).slice(0, 2);
+        const evidHtml = evid.length
+          ? `<ul class="audit-evidence">${evid.map(e => `<li>${e}</li>`).join('')}</ul>`
+          : '';
+        const isRisk = !isViol && group.some(g => g.applicability === 'UNCERTAIN');
+        const state  = isViol ? 'viol' : isRisk ? 'risk' : 'pass';
+        const status = {
+          viol: `<span class="audit-status viol">${Icon('x', { size: 11 })} Violated</span>`,
+          risk: `<span class="audit-status risk" title="May be violated; the claim lacks the data to decide">${Icon('alert', { size: 11 })} Possible</span>`,
+          pass: `<span class="audit-status pass">${Icon('check', { size: 11 })} Pass</span>`,
+        }[state];
         const countNote = group.length > 1
-          ? ` <span style="font-size:.64rem;color:var(--color-text-muted);">
-               (${group.length} activities)</span>` : '';
+          ? `<span class="audit-count">${group.length} activities</span>` : '';
 
-        rows += `<div style="padding:.45rem 0;border-bottom:1px solid var(--color-border-light);
-                              display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;
-                              align-items:start;">
-                   <div style="display:flex;flex-direction:column;gap:.2rem;padding-top:.05rem;">
-                     ${sevHtml}
-                     ${src}
+        rows += `<div class="audit-item ${state}">
+                   <div class="audit-head">
+                     <code class="audit-rule">${ruleId}</code>
+                     ${status}
                    </div>
-                   <div>
-                     <div style="font-size:.76rem;font-weight:600;
-                                  color:var(--color-text-primary);margin-bottom:.1rem;">
-                       <code style="font-size:.72rem;">${ruleId}</code>${countNote}
-                     </div>
-                     <div style="font-size:.74rem;color:var(--color-text-secondary);
-                                  line-height:1.45;">${f.explanation || '—'}</div>
-                     ${objHtml !== '—' ? `<div style="margin-top:.25rem;">${objHtml}</div>` : ''}
+                   <div class="audit-tags">${sevHtml}${src}${countNote}</div>
+                   <div class="audit-expl">${f.explanation || '—'}</div>
+                   ${(objHtml || evidHtml) ? `
+                   <div class="audit-evid-wrap">
+                     ${objHtml ? `<div class="audit-objs"><span class="audit-label">Evidence</span>${objHtml}</div>` : '<span class="audit-label">Evidence</span>'}
                      ${evidHtml}
-                   </div>
-                   <div style="text-align:right;padding-top:.05rem;">${violBadge}</div>
+                   </div>` : ''}
                  </div>`;
       });
 
       s3 += `<div style="display:flex;align-items:center;justify-content:space-between;
-                          margin-bottom:.4rem;">
-               ${_secHeader('≡', 'Rule & Evidence Audit', allFindings.length, 'var(--color-accent)')}
+                          flex-wrap:wrap;gap:.25rem .5rem;margin-bottom:.5rem;">
+               ${_secHeader(Icon('list-checks', { size: 13 }), 'Rule & Evidence Audit', allFindings.length, 'var(--color-accent)')}
                <button onclick="document.getElementById('${auditId}').classList.toggle('hidden')"
-                 style="font-size:.7rem;background:none;border:none;cursor:pointer;
+                 style="font-size:var(--fs-xs);background:none;border:none;cursor:pointer;
                         color:var(--color-accent);font-family:var(--font);padding:0;
-                        white-space:nowrap;">▼ Toggle</button>
+                        white-space:nowrap;display:inline-flex;align-items:center;gap:.25rem;">${Icon('chevron-down', { size: 12 })} Toggle</button>
              </div>
-             <div id="${auditId}" style="margin-top:-.3rem;">
+             <div id="${auditId}" class="audit-list">
+               <div class="audit-caption">${checked.length} candidate rule${checked.length === 1 ? '' : 's'} checked against this claim${notApplicable ? ` · ${notApplicable} not applicable, hidden` : ''}</div>
                ${rows}
              </div>`;
     }
@@ -1154,7 +1131,7 @@ ${drivers}`;
     };
     const st  = statusMap[sme.approval_status] || null;
     const pill = st
-      ? `<span style="font-size:.66rem;font-weight:700;padding:.15rem .55rem;
+      ? `<span style="font-size:var(--fs-xs);font-weight:700;padding:.15rem .55rem;
            border-radius:99px;background:${st.col}22;color:${st.col};
            border:1px solid ${st.col}44;">${st.text}</span>`
       : '';
@@ -1165,7 +1142,7 @@ ${drivers}`;
     card.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;
                   margin-bottom:.75rem;">
-        <span style="font-size:.68rem;font-weight:700;text-transform:uppercase;
+        <span style="font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;
                      letter-spacing:.07em;color:var(--color-text-muted);">
           Deep Analysis — Agent Pipeline
         </span>
@@ -1194,7 +1171,7 @@ ${drivers}`;
               </div>` : ''}
 
       <p class="chat-rag-notice" style="margin-top:.6rem;">
-        ✦ Structured analysis by Rule Matching · Gap Analyser · SME Agent
+        ${Icon('sparkles', { size: 12 })} Structured analysis by Rule Matching · Gap Analyser · SME Agent
       </p>
     `;
     el.appendChild(card);

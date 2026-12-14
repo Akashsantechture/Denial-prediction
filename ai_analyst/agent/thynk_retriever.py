@@ -39,7 +39,7 @@ from pydantic import PrivateAttr
 
 from ..rag.claim_query import build_claim_query
 from ..rag.embedder import Embedder
-from ..rag.rule_search import format_rule, search_rules_for_claim
+from ..rag.rule_search import candidate_rules_for_claim, format_rule, search_rules_for_claim
 from ..rag.rule_store import _get_collection, _to_result
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,8 @@ _DOC_METADATA_KEYS = (
     "rule_name", "parent_rule_id", "package_name", "severity", "object_type",
     "denial_category", "regulator", "payer", "doc_status", "subrule_match",
     "needs_review", "defining_ticket", "medical_source",
+    # DRL facts for the orchestrator's engine check
+    "has_drl", "preconditions_json", "engine_contexts", "engine_history",
 )
 
 
@@ -75,6 +77,8 @@ class ThynkRuleRetriever(BaseRetriever):
             "similarity":    result.get("similarity"),
             "source":        result.get("source", "semantic"),
             "matched_codes": result.get("matched_codes", []),
+            "match_kind":    result.get("match_kind", ""),
+            "precondition_status": result.get("precondition_status", ""),
             "region":        self.region,
         }
         for key in _DOC_METADATA_KEYS:
@@ -88,6 +92,19 @@ class ThynkRuleRetriever(BaseRetriever):
         results = search_rules_for_claim(
             cq, self._embedder, region=self.region,
             top_k=self.top_k, min_similarity=self.min_similarity,
+        )
+        return [self._to_document(r) for r in results]
+
+    def retrieve_candidates_for_claim(
+        self, claim_intelligence: Dict[str, Any], max_rules: int = 20,
+    ) -> List[Document]:
+        """Rules this claim could violate (see rule_search.candidate_rules_for_claim):
+        every Thynk-fired rule, the best rule per SHAP driver and denied
+        activity, and the rules whose code lists name the claim's codes."""
+        cq = build_claim_query(claim_intelligence, max_thynk=8)
+        results = candidate_rules_for_claim(
+            cq, self._embedder, region=self.region,
+            max_rules=max_rules, min_similarity=self.min_similarity,
         )
         return [self._to_document(r) for r in results]
 

@@ -104,3 +104,8 @@ Thynk/thynk_rule_converter/output/
 
 # --- Root-level generated rule dumps ---
 thynk_rules_rag_enriched.json
+
+
+# ------------------agent_skills------------------
+/agent_skills
+./agent_skills

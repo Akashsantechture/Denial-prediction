@@ -76,7 +76,7 @@ const KnowledgeBase = (() => {
     const style = col
       ? `background:${col.bg};color:${col.text};border:1px solid ${col.border};font-weight:600;`
       : 'background:var(--color-surface-alt);color:var(--color-text-muted);border:1px solid var(--color-border);';
-    return `<span title="${_esc(title)}" style="font-size:.68rem;padding:.12rem .45rem;border-radius:4px;${style}">${_esc(text)}</span>`;
+    return `<span title="${_esc(title)}" style="font-size:var(--fs-xs);padding:.12rem .45rem;border-radius:4px;${style}">${_esc(text)}</span>`;
   }
 
   // ── Card ─────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ const KnowledgeBase = (() => {
     ].join('');
 
     const reasons = (rule.match_reasons || []).length
-      ? `<div style="font-size:.7rem;color:var(--color-accent);margin-top:.35rem;">
+      ? `<div style="font-size:var(--fs-xs);color:var(--color-accent);margin-top:.35rem;">
            Matched on: ${_esc(rule.match_reasons.join(' · '))}
          </div>`
       : '';
@@ -106,10 +106,10 @@ const KnowledgeBase = (() => {
     return `
       <div class="chart-card" style="padding:1rem 1.25rem;" id="${cardId}">
         <div style="display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin-bottom:.3rem;">
-          <code style="font-size:.8rem;font-weight:700;color:var(--color-text-primary);">${_esc(rule.rule_id)}</code>
-          <span style="font-size:.78rem;color:var(--color-text-secondary);">${_esc(name)}</span>
+          <code style="font-size:var(--fs-xs);font-weight:700;color:var(--color-text-primary);">${_esc(rule.rule_id)}</code>
+          <span style="font-size:var(--fs-xs);color:var(--color-text-secondary);">${_esc(name)}</span>
         </div>
-        <div style="font-size:.88rem;font-weight:600;color:var(--color-text-primary);margin-bottom:.45rem;">
+        <div style="font-size:var(--fs-sm);font-weight:600;color:var(--color-text-primary);margin-bottom:.45rem;">
           ${_esc(rule.short_message || '—')}
         </div>
         <div style="display:flex;gap:.4rem;flex-wrap:wrap;">${chips}</div>
@@ -117,8 +117,8 @@ const KnowledgeBase = (() => {
         <div class="kb-detail" style="display:none;margin-top:.75rem;"></div>
         <button class="kb-toggle" data-rule-id="${_esc(rule.rule_id)}" data-card-id="${cardId}"
           style="margin-top:.5rem;background:none;border:none;cursor:pointer;
-                 font-size:.75rem;color:var(--color-accent);font-family:var(--font);padding:0;">
-          ▼ View details
+                 font-size:var(--fs-xs);color:var(--color-accent);font-family:var(--font);padding:0;">
+          ${Icon('chevron-down', { size: 12 })} View details
         </button>
       </div>`;
   }
@@ -128,11 +128,11 @@ const KnowledgeBase = (() => {
     if (!body) return '';
     return `
       <div style="margin-bottom:.75rem;">
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;
+        <div style="font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.03em;
                     color:var(--color-text-muted);margin-bottom:.3rem;">
           ${_esc(title)}${note ? ` <span style="font-weight:400;text-transform:none;letter-spacing:0;">— ${_esc(note)}</span>` : ''}
         </div>
-        <div style="font-size:.8rem;color:var(--color-text-secondary);line-height:1.6;padding:.6rem .75rem;
+        <div style="font-size:var(--fs-xs);color:var(--color-text-secondary);line-height:1.6;padding:.6rem .75rem;
                     background:var(--color-chart-bg);border-radius:var(--radius-sm);border:1px solid var(--color-border-light);">
           ${body}
         </div>
@@ -146,7 +146,7 @@ const KnowledgeBase = (() => {
   function _codeList(label, values, max = 60) {
     if (!values || !values.length) return '';
     const shown = values.slice(0, max).map(v =>
-      `<code style="font-size:.72rem;padding:.05rem .3rem;border:1px solid var(--color-border);border-radius:3px;
+      `<code style="font-size:var(--fs-xs);padding:.05rem .3rem;border:1px solid var(--color-border);border-radius:3px;
                     background:var(--color-surface-alt);">${_esc(v)}</code>`).join(' ');
     const more = values.length > max ? ` <span style="color:var(--color-text-muted);">+${values.length - max} more</span>` : '';
     return `<div style="margin-bottom:.4rem;"><span style="font-weight:600;">${_esc(label)}:</span> ${shown}${more}</div>`;
@@ -175,7 +175,7 @@ const KnowledgeBase = (() => {
       guidelineNote = doc.medical_source === 'medical_documentation'
         ? 'curated medical documentation' : 'from the Jira ticket request (no curated text)';
       const ticket = doc.defining_ticket
-        ? `<div style="margin-top:.5rem;font-size:.72rem;color:var(--color-text-muted);">
+        ? `<div style="margin-top:.5rem;font-size:var(--fs-xs);color:var(--color-text-muted);">
              Source: ${_esc(doc.defining_ticket)}${doc.ticket_summary ? ` — ${_esc(doc.ticket_summary)}` : ''}
              ${doc.ticket_resolved ? ` · resolved ${_esc(doc.ticket_resolved)}` : ''}
              ${doc.ticket_resolution && doc.ticket_resolution !== 'Fixed' ? ` · resolution: ${_esc(doc.ticket_resolution)}` : ''}
@@ -188,7 +188,7 @@ const KnowledgeBase = (() => {
     }
 
     const logic = doc.subrule_logic
-      ? `<div style="white-space:pre-wrap;font-family:var(--font-mono, monospace);font-size:.74rem;">${_esc(doc.subrule_logic)}</div>`
+      ? `<div style="white-space:pre-wrap;font-family:var(--font-mono, monospace);font-size:var(--fs-xs);">${_esc(doc.subrule_logic)}</div>`
       : '';
 
     const codeBlock = [
@@ -204,7 +204,7 @@ const KnowledgeBase = (() => {
         <div><span style="font-weight:600;">${_esc(t.ticket_key)}</span>
           ${_chip(t.relation === 'amends' ? 'amends / merged into this rule' : 'mentions this rule')}
           ${t.lifecycle_signal && t.lifecycle_signal !== 'unknown' ? _chip(t.lifecycle_signal) : ''}
-          ${t.resolved ? `<span style="font-size:.7rem;color:var(--color-text-muted);"> resolved ${_esc(t.resolved)}</span>` : ''}
+          ${t.resolved ? `<span style="font-size:var(--fs-xs);color:var(--color-text-muted);"> resolved ${_esc(t.resolved)}</span>` : ''}
         </div>
         <div>${_esc(t.summary || '')}</div>
         ${t.medical_text ? `<div style="white-space:pre-wrap;color:var(--color-text-muted);margin-top:.2rem;">${_esc(t.medical_text)}</div>` : ''}
@@ -213,7 +213,7 @@ const KnowledgeBase = (() => {
     const family = (d.family || []).map(rid =>
       `<button class="kb-family-link" data-rule-id="${_esc(rid)}"
          style="background:none;border:1px solid var(--color-border);border-radius:4px;cursor:pointer;
-                font-size:.72rem;padding:.1rem .4rem;margin:.1rem;color:var(--color-accent);font-family:var(--font);">
+                font-size:var(--fs-xs);padding:.1rem .4rem;margin:.1rem;color:var(--color-accent);font-family:var(--font);">
          ${_esc(rid)}</button>`).join('');
 
     return [
@@ -234,18 +234,18 @@ const KnowledgeBase = (() => {
     const btn = card.querySelector('.kb-toggle');
     if (box.style.display === 'block') {
       box.style.display = 'none';
-      btn.textContent = '▼ View details';
+      btn.innerHTML = `${Icon('chevron-down', { size: 12 })} View details`;
       return;
     }
     box.style.display = 'block';
-    btn.textContent = '▲ Hide details';
+    btn.innerHTML = `${Icon('chevron-up', { size: 12 })} Hide details`;
     if (box.dataset.loaded) return;
 
-    box.innerHTML = `<div style="font-size:.8rem;color:var(--color-text-muted);">Loading rule details…</div>`;
+    box.innerHTML = `<div style="font-size:var(--fs-xs);color:var(--color-text-muted);">Loading rule details…</div>`;
     const key = `${_regionCode()}:${ruleId}`;
     const data = _detailCache[key] || await AnalystAPI.globalRag.detail(ruleId, _regionCode());
     if (!data) {
-      box.innerHTML = `<div style="font-size:.8rem;color:var(--color-high);">Could not load details for ${_esc(ruleId)}.</div>`;
+      box.innerHTML = `<div style="font-size:var(--fs-xs);color:var(--color-high);">Could not load details for ${_esc(ruleId)}.</div>`;
       return;
     }
     _detailCache[key] = data;
@@ -260,7 +260,7 @@ const KnowledgeBase = (() => {
 
     if (!rules || rules.length === 0) {
       if (!append) {
-        container.innerHTML = `<div style="text-align:center;padding:2.5rem;color:var(--color-text-muted);font-size:.88rem;">
+        container.innerHTML = `<div style="text-align:center;padding:2.5rem;color:var(--color-text-muted);font-size:var(--fs-sm);">
           No rules found${_searchMode ? ' matching your search' : ''}${Object.keys(_filters()).length ? ' with these filters' : ''}.
         </div>`;
       }

@@ -74,7 +74,7 @@ const Interactions = (() => {
   const DIR_LABELS = {
     amplifying:  { badge: '↑ All amplify denial',    cls: 'dir-amplifying' },
     conflicting: { badge: '↓ All reduce denial',     cls: 'dir-conflicting' },
-    mixed:       { badge: '⚡ Mixed directions',       cls: 'dir-mixed' },
+    mixed:       { badge: '↕ Mixed directions',       cls: 'dir-mixed' },
   };
 
   // ================================================================== //
@@ -103,14 +103,14 @@ const Interactions = (() => {
         header.className = 'live-interaction-header low';
         header.innerHTML = `
           <div class="live-header-left">
-            <span class="live-badge" style="background:var(--color-low);">✓ APPROVED</span>
+            <span class="live-badge" style="background:var(--color-low);">${Icon('check', { size: 11 })} APPROVED</span>
             <span class="live-act-label">
               Activity #${actIdx + 1} · <code>${pred.activity_code}</code> ·
               ${(pred.denial_probability * 100).toFixed(1)}% denial risk
             </span>
           </div>
           <div class="live-header-right">
-            <span style="font-size:.8rem;color:var(--color-text-muted);">
+            <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">
               No interaction analysis — activity predicted approved
             </span>
           </div>`;
@@ -118,10 +118,10 @@ const Interactions = (() => {
       if (content) {
         content.innerHTML = `
           <div class="shap-reason-approved-msg" style="padding:2.5rem 1rem;">
-            <span class="approved-icon">✓</span>
+            <span class="approved-icon">${Icon('check', { size: 22 })}</span>
             <div>
               <strong>Activity #${actIdx + 1} (${pred.activity_code}) is predicted to be approved.</strong><br>
-              <span style="font-size:.8rem;color:var(--color-text-muted);">
+              <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">
                 Interaction analysis is only meaningful for denied activities where a denial
                 reason has been predicted. Select a denied activity from the selector above.
               </span>
@@ -184,7 +184,7 @@ const Interactions = (() => {
     el.className = `live-interaction-header ${level}`;
     el.innerHTML = `
       <div class="live-header-left">
-        <span class="live-badge">⚡ LIVE</span>
+        <span class="live-badge">${Icon('zap', { size: 11 })} LIVE</span>
         <span class="live-act-label">Activity #${actIdx + 1} · <code>${pred.activity_code}</code> · ${pct}% denial risk</span>
         <span class="live-depth-label">${depthLabel[depth] ?? depth + '-way'}</span>
       </div>
@@ -239,7 +239,7 @@ const Interactions = (() => {
     container.innerHTML = `
       <div class="live-section-row">
         <div class="live-heatmap-wrap">
-          <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
+          <div class="chart-title" style="font-size:var(--fs-sm);margin-bottom:.4rem;">
             Factor Pair Risk Matrix
             <span class="chart-caption" style="margin-left:.5rem;">
               How pairs of factors combine to affect denial risk. Diagonal cells show each factor alone; other cells show the combined effect of two factors together.
@@ -248,7 +248,7 @@ const Interactions = (() => {
           <div id="live-pair-heatmap" class="plotly-container" style="min-height:340px;"></div>
         </div>
         <div class="live-pairs-table-wrap">
-          <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
+          <div class="chart-title" style="font-size:var(--fs-sm);margin-bottom:.4rem;">
             Top Factor Pairs — ${rankedPairs.length} combinations
           </div>
           <div class="data-table-wrap">
@@ -312,8 +312,8 @@ const Interactions = (() => {
       showscale: true,
       colorbar: {
         thickness: 10,
-        tickfont:  { size: 9 },
-        title:     { text: 'SHAP', font: { size: 9 }, side: 'right' },
+        tickfont:  { size: 11 },
+        title:     { text: 'SHAP', font: { size: 11 }, side: 'right' },
         len:       0.7,
       },
       hoverongaps: false,
@@ -321,7 +321,7 @@ const Interactions = (() => {
         '<b>%{y}</b> × <b>%{x}</b><br>Combined SHAP: %{z:.3f}<extra></extra>',
       text:       z.map(row => row.map(v => (v >= 0 ? '+' : '') + v.toFixed(3))),
       texttemplate: '%{text}',
-      textfont:   { size: 10, color: 'white' },
+      textfont:   { size: 11, color: 'white' },
     }], {
       paper_bgcolor: 'var(--color-surface, #1e293b)',
       plot_bgcolor:  'var(--color-surface, #1e293b)',
@@ -353,7 +353,7 @@ const Interactions = (() => {
 
     container.innerHTML = `
       <div class="live-section-col">
-        <div class="chart-title" style="font-size:.82rem;margin-bottom:.4rem;">
+        <div class="chart-title" style="font-size:var(--fs-sm);margin-bottom:.4rem;">
           Triple Factor Combinations — ${triples.length} combinations
           <span class="chart-caption" style="margin-left:.5rem;">
             Three factors analysed together — bar length shows how strongly the combination affects denial risk.
@@ -410,16 +410,16 @@ const Interactions = (() => {
     }], {
       paper_bgcolor: 'var(--color-surface, #1e293b)',
       plot_bgcolor:  'var(--color-chart-bg, #162032)',
-      font:          { family: 'Inter, sans-serif', color: 'var(--color-text-primary, #e2e8f0)', size: 10 },
+      font:          { family: 'Inter, sans-serif', color: 'var(--color-text-primary, #e2e8f0)', size: 11 },
       height:        Math.max(280, triples.length * 46 + 80),
       margin:        { l: 20, r: 60, t: 20, b: 50, pad: 4 },
       xaxis: {
-        title:      { text: 'Combined SHAP (log-odds)', font: { size: 10 } },
+        title:      { text: 'Combined SHAP (log-odds)', font: { size: 11 } },
         gridcolor:  'rgba(148,163,184,0.1)',
         zerolinecolor: '#475569',
         zerolinewidth: 1.5,
       },
-      yaxis:         { automargin: true, tickfont: { size: 9 } },
+      yaxis:         { automargin: true, tickfont: { size: 11 } },
       showlegend:    false,
     }, { responsive: true, displayModeBar: false });
   }
@@ -453,7 +453,7 @@ const Interactions = (() => {
         <!-- Dominant quad risk card -->
         ${top ? `
         <div class="dominant-quad-card ${level}">
-          <div class="quad-card-title">⚡ Dominant 4-Way Combination</div>
+          <div class="quad-card-title">${Icon('zap', { size: 13 })} Dominant 4-Way Combination</div>
           <div class="quad-card-combo">${top.label}</div>
           <div class="quad-card-meta">
             <span class="quad-combined ${top.combined >= 0 ? 'pos' : 'neg'}">
@@ -475,7 +475,7 @@ const Interactions = (() => {
         </div>` : ''}
 
         <!-- All quads table -->
-        <div class="chart-title" style="font-size:.82rem;margin:.8rem 0 .4rem;">
+        <div class="chart-title" style="font-size:var(--fs-sm);margin:.8rem 0 .4rem;">
           All Quad Combinations — ${quads.length} combination${quads.length !== 1 ? 's' : ''}
         </div>
         <div class="data-table-wrap">
@@ -516,7 +516,7 @@ const Interactions = (() => {
     if (header)  header.innerHTML  = '';
     if (content) content.innerHTML = `
       <div class="live-placeholder">
-        <div class="placeholder-icon">⚡</div>
+        <div class="placeholder-icon">${Icon('zap', { size: 28 })}</div>
         <div>${msg ?? 'Submit a claim to activate live interaction analysis.'}</div>
       </div>`;
   }
