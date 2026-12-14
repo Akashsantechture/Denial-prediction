@@ -4,7 +4,7 @@ venv/
 env/
 ENV/
 .virtualenv/
-# -----------agent_skills----------
+# -----------agent_skills-------------
 ./agent_skills
 /agent_skills
 /experiments
