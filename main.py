@@ -863,7 +863,13 @@ def predict_ksa(request: KSAClaimRequest):
 # Serves frontend/index.html at http://127.0.0.1:8000/
 # ============================================================
 
-_FRONTEND = "frontend"
+# Prefer the React build (frontend-react/dist, from `npm run build`);
+# fall back to the legacy static UI when no build exists.
+_FRONTEND = (
+    os.path.join("frontend-react", "dist")
+    if os.path.isfile(os.path.join("frontend-react", "dist", "index.html"))
+    else "frontend"
+)
 if os.path.isdir(_FRONTEND):
     app.mount(
         "/",

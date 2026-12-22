@@ -1,0 +1,175 @@
+/* ============================================================
+   base.css — Reset, CSS custom properties, typography
+   ============================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* --- Base surfaces (dark, neutral-slate) --- */
+  --color-bg:           #0F1117;
+  --color-surface:      #161B27;
+  --color-surface-alt:  #1C2233;
+  --color-border:       #334059;
+  --color-border-light: #273147;
+
+  /* --- Text --- */
+  --color-text-primary:   #E2E8F0;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted:     #8190AA;   /* 5.3:1 on surface — passes WCAG AA */
+
+  /* --- Semantic risk — desaturated, readable, not garish --- */
+  --color-high:         #E05252;
+  --color-high-bg:      #1F1419;
+  --color-high-border:  #3D1E20;
+  --color-medium:       #D4874A;
+  --color-medium-bg:    #1E1810;
+  --color-medium-border:#3A2910;
+  --color-low:          #3D9E6E;
+  --color-low-bg:       #0F1D18;
+  --color-low-border:   #1A3D2C;
+
+  /* --- Accent — restrained slate-blue, not violet --- */
+  --color-accent:       #4C7EE0;
+  --color-accent-dark:  #3566C7;
+
+  /* --- Chart background --- */
+  --color-chart-bg:     #121827;
+
+  /* --- Chart palette (clinical). Read by js/charts.js at render time. ---
+     Status = risk only (high / medium / low), never reused for categories.
+     Categorical slots validated for colour-blind separation (dataviz
+     validator, dark surface #161B27): assign in this fixed order. */
+  --viz-critical:  #D9665B;
+  --viz-serious:   #D08A3C;
+  --viz-good:      #3FA57A;
+  --viz-primary:   #5A8FD6;   /* model / magnitude encodings */
+  --viz-seq-1:     #3A639C;   /* one-hue ramp, weak -> strong */
+  --viz-seq-2:     #3F6FAE;
+  --viz-seq-3:     #5A8FD6;
+  --viz-seq-4:     #8DB4E8;
+  --viz-neutral:   #7D8AA0;   /* totals, "Other", midpoints */
+  --viz-axis:      #475569;   /* zero lines */
+  --viz-track:     #1F2637;   /* gauge ring */
+  --viz-cat-1:     #5A8FD6;
+  --viz-cat-2:     #D08A2E;
+  --viz-cat-3:     #1FA89F;
+  --viz-cat-4:     #8C80E0;
+  --viz-cat-5:     #D8687E;
+
+  /* --- Sidebar --- */
+  --sidebar-width: 320px;
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.5), 0 2px 4px -1px rgba(0,0,0,.3);
+
+  /* --- Radii --- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* --- Transition --- */
+  --transition: 130ms ease;
+
+  /* --- Font --- */
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* --- Type scale (root = 14px). Nothing in the UI goes below --fs-xs. --- */
+  --fs-xs:   .82rem;   /* 11.5px — badges, captions, uppercase labels   */
+  --fs-sm:   .92rem;   /* 12.9px — secondary text, table cells          */
+  --fs-base: 1rem;     /* 14px   — body                                 */
+  --fs-md:   1.2rem;   /* 16.8px — card / section titles                */
+  --fs-lg:   1.5rem;   /* 21px   — page headings                        */
+  --fs-xl:   2rem;     /* 28px   — KPI values                           */
+  --fs-2xl:  2.6rem;   /* 36px   — hero numbers                         */
+}
+
+html { font-size: 14px; }
+
+body {
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, h5 {
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+
+p { color: var(--color-text-secondary); }
+
+a { color: var(--color-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: .9em;
+  background: var(--color-border-light);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1.25rem 0;
+}
+
+[data-theme="light"] {
+  --color-bg:           #F7F8FA;
+  --color-surface:      #FFFFFF;
+  --color-surface-alt:  #F1F3F7;
+  --color-border:       #C4CCDA;
+  --color-border-light: #DCE1EA;
+
+  --color-text-primary:   #16202E;
+  --color-text-secondary: #4A5568;
+  --color-text-muted:     #5B6A7F;   /* 4.9:1 on surface-alt — passes WCAG AA */
+
+  --color-high:         #C0392B;
+  --color-high-bg:      #FDF0EF;
+  --color-high-border:  #EDBBBB;
+  --color-medium:       #B45309;
+  --color-medium-bg:    #FEF8EC;
+  --color-medium-border:#F5D08A;
+  --color-low:          #217A4F;
+  --color-low-bg:       #EDF7F2;
+  --color-low-border:   #9EDCBE;
+
+  --color-accent:       #2563EB;
+  --color-accent-dark:  #1D4ED8;
+
+  --color-chart-bg:     #F9FAFB;
+
+  /* Chart palette (clinical), light steps. Categorical slots validated
+     on #FFFFFF; same fixed order as dark. */
+  --viz-critical:  #B93A32;
+  --viz-serious:   #B5651D;
+  --viz-good:      #2F7D5B;
+  --viz-primary:   #2B63A6;
+  --viz-seq-1:     #7FA6D6;
+  --viz-seq-2:     #5384C2;
+  --viz-seq-3:     #2B63A6;
+  --viz-seq-4:     #1D4E89;
+  --viz-neutral:   #98A2B3;
+  --viz-axis:      #98A2B3;
+  --viz-track:     #EEF1F5;
+  --viz-cat-1:     #2B63A6;
+  --viz-cat-2:     #C07A1A;
+  --viz-cat-3:     #00918C;
+  --viz-cat-4:     #5B52B5;
+  --viz-cat-5:     #C2506A;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.05);
+}

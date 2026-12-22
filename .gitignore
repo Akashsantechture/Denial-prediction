@@ -110,3 +110,15 @@ thynk_rules_rag_enriched.json
 # ------------------agent_skills------------------
 /agent_skills
 ./agent_skills
+# --- React frontend (frontend-react/, Vite + TypeScript) ---
+node_modules/
+frontend-react/dist/
+frontend-react/.vite/
+*.tsbuildinfo
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+# The Python "lib/" rule above would otherwise hide the app's source modules
+!frontend-react/src/lib/
