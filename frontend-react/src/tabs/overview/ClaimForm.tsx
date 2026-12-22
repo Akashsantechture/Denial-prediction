@@ -122,6 +122,7 @@ export function ClaimForm({ onResult }: { onResult: () => void }) {
     <section className="card form-card">
       {loading && <Spinner label="Evaluating claim denial likelihood…" />}
       <header className="card-head">
+        <span className="card-icon" aria-hidden="true"><Icon name="stethoscope" size={16} /></span>
         <div className="card-head-text">
           <h2 className="card-title lg">Claim information</h2>
           <p className="card-caption">Enter the claim in the form, or paste a ClaimRequest JSON payload.</p>

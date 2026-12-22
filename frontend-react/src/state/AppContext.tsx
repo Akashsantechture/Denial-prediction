@@ -50,7 +50,8 @@ export function applyTheme(theme: Theme) {
 }
 
 export function savedTheme(): Theme {
-  return localStorage.getItem('dp-theme') === 'light' ? 'light' : 'dark';
+  // Clinical light theme by default; an explicit choice is remembered.
+  return localStorage.getItem('dp-theme') === 'dark' ? 'dark' : 'light';
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

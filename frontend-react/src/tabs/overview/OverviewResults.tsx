@@ -1,5 +1,6 @@
 import { Plot } from '../../components/Plot';
 import { Badge, Card, Kpi, ShapPill, Verdict } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { activityRiskBar, claimShapBar, denialReasonDonut, gauge, reasonColor, reasonCounts } from '../../lib/charts';
 import { deriveIcdCategory, itemGross, itemQty, lineItems, pretty } from '../../lib/codes';
 import { formatMoney } from '../../lib/region';
@@ -54,14 +55,21 @@ export function OverviewResults({ claim }: { claim: Claim }) {
   return (
     <div className="stack" id="overview-results">
       <div className={`verdict-banner tone-${level}`} role="status">
-        <strong>{level === 'high' ? 'High likelihood' : level === 'medium' ? 'Review required' : 'Low likelihood'}</strong>
-        <span>{pct.toFixed(1)}% claim denial score · {cs.activity_count} {cs.activity_count === 1 ? 'activity' : 'activities'} evaluated</span>
+        <span className="verdict-icon" aria-hidden="true"><Icon name={level === 'low' ? 'shield-check' : 'alert'} size={20} /></span>
+        <div className="verdict-text">
+          <strong>{level === 'high' ? 'High likelihood' : level === 'medium' ? 'Review required' : 'Low likelihood'}</strong>
+          <span>{pct.toFixed(1)}% claim denial score · {cs.activity_count} {cs.activity_count === 1 ? 'activity' : 'activities'} evaluated</span>
+        </div>
+        <div className="verdict-meta">
+          <div><span>Predicted denied</span><strong>{deniedN} of {preds.length}</strong></div>
+          <div><span>At-risk amount</span><strong>{formatMoney(atRisk.amount, region, atRisk.count ? 2 : 0)}</strong></div>
+        </div>
       </div>
 
       <div className="ov-grid">
         <Card className="ov-score">
           <div className="score-head">
-            <span className="card-title">Overall claim denial score</span>
+            <span className="card-title"><span className="card-icon sm" aria-hidden="true"><Icon name="gauge" size={14} /></span>Overall claim denial score</span>
             <Badge tone={level}>{cs.claim_risk_level}</Badge>
           </div>
           <div className={`score-value tone-${level}`}>{pct.toFixed(1)}%</div>
@@ -75,25 +83,25 @@ export function OverviewResults({ claim }: { claim: Claim }) {
           <p className="score-note">Claim score = 0.7 × highest + 0.3 × average activity risk.</p>
         </Card>
 
-        <Card className="ov-gauge" title="Denial probability">
+        <Card className="ov-gauge" icon="activity" title="Denial probability">
           <Plot label={`Denial probability gauge at ${pct.toFixed(1)} percent`} build={() => gauge(pct)} deps={[pct]} initialHeight={200} />
         </Card>
 
-        <Card className="ov-drivers" title="Top denial drivers — claim level" caption="Strongest push toward denial across all activities.">
+        <Card className="ov-drivers" icon="trending-up" title="Top denial drivers — claim level" caption="Strongest push toward denial across all activities.">
           <Plot label="Top claim-level denial drivers" build={w => claimShapBar(contributions, w)} deps={[contributions]} initialHeight={200} />
         </Card>
 
-        <Card className="ov-patient" title="Patient & claim">
+        <Card className="ov-patient" icon="user" title="Patient & claim">
           <dl className="facts">
             {facts.map(([k, v]) => (<div key={k} className="fact"><dt>{k}</dt><dd>{v}</dd></div>))}
           </dl>
         </Card>
 
-        <Card className="ov-act" title="Activity denial risk" caption="Denial probability per activity. Dotted lines mark the 40% and 70% bands.">
+        <Card className="ov-act" icon="bar-chart" title="Activity denial risk" caption="Denial probability per activity. Dotted lines mark the 40% and 70% bands.">
           <Plot label="Denial probability per activity" build={w => activityRiskBar(preds, w)} deps={[preds]} initialHeight={220} />
         </Card>
 
-        <Card className="ov-reasons" title="Predicted denial reasons" caption="Denial categories across denied activities.">
+        <Card className="ov-reasons" icon="pie" title="Predicted denial reasons" caption="Denial categories across denied activities.">
           <div className="donut-wrap">
             <div className="donut-plot"><Plot label="Predicted denial reasons" build={() => denialReasonDonut(preds)} deps={[preds]} initialHeight={200} /></div>
             {Object.keys(reasons).length > 0 && (
@@ -108,13 +116,13 @@ export function OverviewResults({ claim }: { claim: Claim }) {
       </div>
 
       <div className="kpi-grid">
-        <Kpi label="At-risk amount" value={formatMoney(atRisk.amount, region, atRisk.count ? 2 : 0)} tone={atRiskTone} sub={atRiskSub} />
-        <Kpi label="Highest activity risk" value={`${(cs.highest_activity_risk * 100).toFixed(1)}%`} sub="Most at-risk activity" />
-        <Kpi label="Average activity risk" value={`${(cs.average_activity_risk * 100).toFixed(1)}%`} sub="Across all activities" />
-        <Kpi label="Activities" value={String(cs.activity_count)} sub="Submitted" />
+        <Kpi label="At-risk amount" value={formatMoney(atRisk.amount, region, atRisk.count ? 2 : 0)} tone={atRiskTone} sub={atRiskSub} icon="wallet" />
+        <Kpi label="Highest activity risk" value={`${(cs.highest_activity_risk * 100).toFixed(1)}%`} sub="Most at-risk activity" icon="alert" />
+        <Kpi label="Average activity risk" value={`${(cs.average_activity_risk * 100).toFixed(1)}%`} sub="Across all activities" icon="activity" />
+        <Kpi label="Activities" value={String(cs.activity_count)} sub="Submitted" icon="list-checks" />
       </div>
 
-      <Card title="Activity-level denial predictions"
+      <Card icon="list-checks" title="Activity-level denial predictions"
         caption="One row per service on this claim. Highlighted rows are likely to be denied; the last column shows the factors behind each prediction.">
         <div className="table-wrap">
           <table className="table">
@@ -149,7 +157,7 @@ export function OverviewResults({ claim }: { claim: Claim }) {
         </div>
       </Card>
 
-      <Card title="Model reference">
+      <Card icon="cpu" title="Model reference">
         <dl className="ref-grid">
           <div><dt>Algorithm</dt><dd>XGBoost</dd></div>
           <div><dt>Encoder</dt><dd>Target encoder</dd></div>

@@ -2,13 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import type { RiskLevel } from '../types';
 
-export function Card({ title, caption, actions, children, className, id }: {
-  title?: ReactNode; caption?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string;
+export function Card({ title, caption, actions, children, className, id, icon }: {
+  title?: ReactNode; caption?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string; icon?: IconName;
 }) {
   return (
     <section className={`card ${className ?? ''}`} id={id}>
       {(title || actions) && (
         <header className="card-head">
+          {icon && <span className="card-icon" aria-hidden="true"><Icon name={icon} size={16} /></span>}
           <div className="card-head-text">
             {title && <h3 className="card-title">{title}</h3>}
             {caption && <p className="card-caption">{caption}</p>}
@@ -23,12 +24,15 @@ export function Card({ title, caption, actions, children, className, id }: {
 
 export type Tone = RiskLevel | 'neutral' | 'accent';
 
-export function Kpi({ label, value, sub, tone = 'neutral', title }: {
-  label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; title?: string;
+export function Kpi({ label, value, sub, tone = 'neutral', title, icon }: {
+  label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; title?: string; icon?: IconName;
 }) {
   return (
-    <div className="kpi">
-      <div className="kpi-label">{label}</div>
+    <div className={`kpi kpi-${tone}`}>
+      <div className="kpi-top">
+        <div className="kpi-label">{label}</div>
+        {icon && <span className="kpi-icon" aria-hidden="true"><Icon name={icon} size={15} /></span>}
+      </div>
       <div className={`kpi-value tone-${tone}`} title={title}>{value}</div>
       {sub && <div className="kpi-sub">{sub}</div>}
     </div>
@@ -83,7 +87,7 @@ export function Expander({ title, children, defaultOpen = false }: { title: Reac
 export function Placeholder({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <div className="placeholder">
-      <Icon name={icon} size={34} />
+      <span className="placeholder-icon" aria-hidden="true"><Icon name={icon} size={28} /></span>
       <p>{children}</p>
     </div>
   );

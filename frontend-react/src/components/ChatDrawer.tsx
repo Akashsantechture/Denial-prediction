@@ -33,7 +33,10 @@ export function ChatDrawer() {
   return (
     <aside className={`drawer ${chatOpen ? 'open' : ''}`} aria-label="AI Claims Analyst" aria-hidden={!chatOpen}>
       <header className="drawer-head">
-        <div className="drawer-title"><img src="assets/bot.png" alt="" /> AI Claims Analyst</div>
+        <div className="drawer-title">
+          <span className="drawer-avatar"><img src="assets/bot.png" alt="" /></span>
+          <div><div>AI Claims Analyst</div><div className={`drawer-status ${active ? 'on' : ''}`}>{active ? (chat.busy ? 'Analysing…' : 'Online · claim loaded') : 'Waiting for a claim'}</div></div>
+        </div>
         <button className="icon-btn" onClick={() => setChatOpen(false)} aria-label="Close analyst" tabIndex={chatOpen ? 0 : -1}><Icon name="x" size={16} /></button>
       </header>
       <div className="drawer-sub">
@@ -43,7 +46,13 @@ export function ChatDrawer() {
       </div>
 
       <div className="drawer-body" ref={listRef} aria-live="polite">
-        {!active && <div className="drawer-idle">Submit a claim to activate the AI Claims Analyst.</div>}
+        {!active && (
+          <div className="drawer-idle">
+            <span className="drawer-idle-icon" aria-hidden="true"><Icon name="message-square" size={24} /></span>
+            <strong>Your claims analyst is ready</strong>
+            <p>Submit a claim on the Overview tab. The analyst will summarise the denial risk, cite the applicable rules and suggest fixes.</p>
+          </div>
+        )}
         {chat.messages.map(m => {
           if (m.kind === 'agent') return chat.agent ? <AgentCard key={m.id} data={chat.agent} thynk={chat.thynk} /> : null;
           if (m.role === 'system') return <div key={m.id} className="system-msg">{m.text}</div>;

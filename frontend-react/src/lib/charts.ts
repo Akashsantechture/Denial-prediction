@@ -74,7 +74,7 @@ export function gauge(pct: number): Figure {
   return {
     data: [{
       type: 'indicator', mode: 'gauge+number+delta', value: pct,
-      number: { suffix: '%', font: { size: 30, color: font().color, family: FAMILY } },
+      number: { suffix: '%', font: { size: 32, color: font().color, family: "'Plus Jakarta Sans', " + FAMILY } },
       delta: { reference: 42, increasing: { color: COLORS.high }, decreasing: { color: COLORS.low }, suffix: '% vs avg', font: { size: 11 }, position: 'bottom' },
       gauge: {
         axis: { range: [0, 100], tickwidth: 1, tickcolor: muted(), tickfont: { size: 10, color: muted() }, ticksuffix: '%', dtick: 20 },
@@ -82,13 +82,13 @@ export function gauge(pct: number): Figure {
         bgcolor: track, borderwidth: 0,
         steps: [
           { range: [0, 40], color: track },
-          { range: [40, 70], color: light ? '#E2E7EE' : '#262E42' },
-          { range: [70, 100], color: light ? '#D5DCE6' : '#2E374D' },
+          { range: [40, 70], color: light ? '#DCE5EC' : '#223443' },
+          { range: [70, 100], color: light ? '#CCD8E2' : '#2A3F50' },
         ],
         threshold: { line: { color: bar, width: 3 }, thickness: 0.75, value: pct },
       },
     }],
-    layout: { paper_bgcolor: TRANSPARENT, font: font(), height: 210, margin: { l: 28, r: 28, t: 18, b: 4 } },
+    layout: { paper_bgcolor: TRANSPARENT, font: font(), height: 210, margin: { l: 40, r: 40, t: 18, b: 4 } },
   };
 }
 

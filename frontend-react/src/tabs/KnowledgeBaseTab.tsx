@@ -240,10 +240,7 @@ export function KnowledgeBaseTab() {
   return (
     <div className="stack">
       <div className="kb-head">
-        <div>
-          <h2 className="page-title">Knowledge base</h2>
-          <p className="muted small">{label}</p>
-        </div>
+        <div className="kb-count"><Icon name="book" size={14} /><span>{label}</span></div>
         <div className="kb-filters">
           {FILTERS.map(fl => (
             <select key={fl.key} value={filters[fl.key] ?? ''} onChange={e => onFilter(fl.key, e.target.value)} aria-label={fl.label}>

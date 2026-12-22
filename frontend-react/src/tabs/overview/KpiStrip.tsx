@@ -3,6 +3,7 @@ import { Plot } from '../../components/Plot';
 import { sparkline } from '../../lib/charts';
 import { modelMetrics, type ModelMetrics } from '../../lib/api';
 import { useApp } from '../../state/AppContext';
+import { Icon } from '../../components/Icon';
 
 const TREND = [58.1, 59.3, 60.0, 59.7, 61.2, 60.8, 62.1, 61.5, 63.0, 62.4, 61.9, 62.8, 63.5, 61.3];
 const DATES = ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02',
@@ -20,25 +21,25 @@ export function KpiStrip() {
 
   return (
     <section aria-label="Live indicators">
-      <div className="eyebrow">Live indicators</div>
+      <div className="eyebrow"><span className="live-pulse" aria-hidden="true" />Live indicators</div>
       <div className="live-strip">
         <div className="live-card">
-          <div className="live-label">Claims processed</div>
+          <div className="live-label"><span className="live-icon"><Icon name="file-text" size={14} /></span>Claims processed</div>
           <div className="live-value">1,284</div>
           <div className="live-sub up">▲ 12 as of today</div>
         </div>
         <div className="live-card">
-          <div className="live-label">Avg denial score</div>
+          <div className="live-label"><span className="live-icon"><Icon name="gauge" size={14} /></span>Avg denial score</div>
           <div className="live-value">61.4%</div>
           <div className="live-sub up">▲ 2.1% vs last week</div>
         </div>
         <div className="live-card">
-          <div className="live-label">Denial trend · 14 days</div>
+          <div className="live-label"><span className="live-icon"><Icon name="trending-up" size={14} /></span>Denial trend · 14 days</div>
           <Plot label="Denial score trend over 14 days" build={() => sparkline(TREND, DATES)} deps={[]} initialHeight={48} />
           <div className="live-sub up">▲ 3.2% over 14 days</div>
         </div>
         <div className="live-card">
-          <div className="live-label">Model performance</div>
+          <div className="live-label"><span className="live-icon"><Icon name="cpu" size={14} /></span>Model performance</div>
           <dl className="metric-grid">
             <dt>AUC-ROC</dt><dd>{pct(m.roc_auc)}</dd>
             <dt>PR-AUC</dt><dd>{pct(m.pr_auc)}</dd>
