@@ -14,7 +14,7 @@
   <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/base.css?v=7" />
+  <link rel="stylesheet" href="css/base.css?v=8" />
   <link rel="stylesheet" href="css/layout.css?v=6" />
   <link rel="stylesheet" href="css/components.css?v=11" />
 
@@ -333,20 +333,51 @@
       width: 100%;
     }
 
-    /* Overview top row: score card narrower, gauge wider */
+    /* Overview top block:
+         score | gauge | drivers | patient
+         activity risk   | reasons | patient   (patient spans both rows) */
     .overview-top-row {
       display: grid;
-      grid-template-columns: 280px 1fr 280px;
-      gap: 1.25rem;
+      grid-template-columns: 190px 1fr 1fr 230px;
+      grid-template-areas:
+        "score gauge drivers patient"
+        "act   act   reasons patient";
+      gap: 1rem;
       align-items: start;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .overview-top-row .ov-score   { grid-area: score; }
+    .overview-top-row .ov-gauge   { grid-area: gauge; }
+    .overview-top-row .ov-drivers { grid-area: drivers; }
+    .overview-top-row .ov-patient { grid-area: patient; align-self: stretch; }
+    .overview-top-row .ov-act     { grid-area: act; }
+    .overview-top-row .ov-reasons { grid-area: reasons; }
+    .overview-top-row > * { min-width: 0; }
+    @media (max-width: 1200px) {
+      .overview-top-row {
+        grid-template-columns: 190px 1fr 230px;
+        grid-template-areas:
+          "score   gauge   patient"
+          "act     act     patient"
+          "reasons reasons patient";
+      }
+      .overview-top-row .overview-shap-inline { display: none; }
     }
     @media (max-width: 1100px) {
-      .overview-top-row { grid-template-columns: 1fr 1fr; }
-      .overview-top-row > :last-child { grid-column: 1 / -1; }
+      .overview-top-row {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "score   gauge"
+          "act     act"
+          "reasons reasons"
+          "patient patient";
+      }
     }
     @media (max-width: 700px) {
-      .overview-top-row { grid-template-columns: 1fr; }
+      .overview-top-row {
+        grid-template-columns: 1fr;
+        grid-template-areas: "score" "gauge" "act" "reasons" "patient";
+      }
     }
 
     /* Form columns: tighter gap on mid screens */
@@ -859,6 +890,123 @@
     }
     .chat-close-btn:hover { color: var(--color-text-primary); }
 
+    /* ================================================================
+       SETTINGS TAB
+       ================================================================ */
+    .settings-wrap {
+      max-width: 720px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 3rem;
+    }
+    .settings-header {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin-bottom: 1.75rem;
+      padding-bottom: .75rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .settings-section {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .settings-section-title {
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--color-text-primary);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: .35rem;
+    }
+    .settings-section-desc {
+      font-size: var(--fs-xs);
+      color: var(--color-text-muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.6;
+    }
+    .settings-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 1rem 0;
+      border-top: 1px solid var(--color-border);
+    }
+    .settings-row-left { flex: 1; min-width: 0; }
+    .settings-row-label {
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin-bottom: .35rem;
+    }
+    .settings-row-desc {
+      font-size: var(--fs-xs);
+      color: var(--color-text-muted);
+      line-height: 1.6;
+    }
+    /* Toggle pill */
+    .settings-toggle {
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-block;
+      margin-top: .15rem;
+    }
+    .settings-toggle input { display: none; }
+    .settings-toggle-track {
+      display: block;
+      width: 42px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--color-border);
+      position: relative;
+      transition: background 180ms;
+    }
+    .settings-toggle input:checked ~ .settings-toggle-track {
+      background: var(--color-accent);
+    }
+    .settings-toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+      transition: left 180ms;
+    }
+    .settings-toggle input:checked ~ .settings-toggle-track .settings-toggle-thumb {
+      left: 21px;
+    }
+    /* Status bar */
+    .settings-status {
+      margin-top: .75rem;
+      padding: .6rem 1rem;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+      font-size: var(--fs-xs);
+      color: var(--color-accent);
+      font-weight: 600;
+      transition: background 200ms, border-color 200ms, color 200ms;
+    }
+    .settings-status.warn {
+      background: color-mix(in srgb, var(--color-medium) 10%, transparent);
+      border-color: color-mix(in srgb, var(--color-medium) 30%, transparent);
+      color: var(--color-medium);
+    }
+    .settings-status.off {
+      background: color-mix(in srgb, var(--color-text-muted) 8%, transparent);
+      border-color: var(--color-border);
+      color: var(--color-text-muted);
+    }
+
   </style>
 </head>
 
@@ -907,6 +1055,15 @@
   </button>
   <button class="top-nav-tab" data-tab="shap">
     <img src="assets/icddrilldown.png" alt="" /> Model Explainability
+  </button>
+  <button class="top-nav-tab" data-tab="settings" id="settings-nav-tab">
+    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+         style="flex-shrink:0;opacity:.75;">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    Settings
   </button>
 
   <div class="top-nav-spacer"></div>
@@ -969,6 +1126,7 @@
         <button class="tab-btn" data-tab="thynk">Thynk Response</button>
         <button class="tab-btn" data-tab="interactions">Interactions</button>
         <button class="tab-btn" data-tab="shap">Model Explainability</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
       </div>
 
       <!-- ============================================================
@@ -1201,7 +1359,7 @@
           <div class="overview-top-row">
 
             <!-- Claim Score Hero -->
-            <div class="claim-score-card">
+            <div class="claim-score-card ov-score">
               <div class="claim-score-header">
                 <span class="claim-score-label">Overall Claim Denial Score</span>
                 <span id="risk-badge" class="risk-badge">—</span>
@@ -1220,22 +1378,43 @@
               <div id="claim-score-level" class="claim-score-level">—</div>
             </div>
 
-            <!-- Gauge — takes the 1fr middle column -->
-            <div class="chart-card" style="text-align:center;padding-bottom:.75rem;">
+            <!-- Gauge -->
+            <div class="chart-card ov-gauge" style="text-align:center;padding:.75rem .75rem .5rem;">
               <div class="chart-title">Denial Probability Gauge</div>
-              <div id="gauge-chart" class="plotly-container" style="min-height:260px;"></div>
+              <div id="gauge-chart" class="plotly-container" style="height:190px;"></div>
             </div>
 
-            <!-- Patient & Claim info -->
-            <div class="info-card">
+            <!-- SHAP top drivers inline -->
+            <div class="chart-card overview-shap-inline ov-drivers" style="padding:.75rem .75rem .5rem;">
+              <div class="chart-title">Top Denial Drivers — Claim Level</div>
+              <div class="chart-caption" style="margin-bottom:.35rem;">Strongest push toward denial across all activities.</div>
+              <div id="overview-shap-bar-chart" class="plotly-container" style="height:170px;overflow:hidden;"></div>
+            </div>
+
+            <!-- Patient & Claim info (spans both rows of the grid) -->
+            <div class="info-card ov-patient">
               <div class="info-card-title">Patient &amp; Claim</div>
               <table id="patient-table" class="info-table"></table>
+            </div>
+
+            <!-- Activity Risk Bar (under score + gauge) -->
+            <div class="chart-card ov-act" style="padding:.75rem .75rem .5rem;overflow:hidden;">
+              <div class="chart-title">Activity Denial Risk</div>
+              <div class="chart-caption" style="margin-bottom:.25rem;">Denial probability per activity. ≥70% = HIGH.</div>
+              <div id="overview-activity-risk-chart" class="plotly-container" style="height:230px;overflow:hidden;"></div>
+            </div>
+
+            <!-- Denial Reason Donut (under the drivers) -->
+            <div class="chart-card ov-reasons" style="padding:.75rem .75rem .5rem;overflow:hidden;">
+              <div class="chart-title">Predicted Denial Reasons</div>
+              <div class="chart-caption" style="margin-bottom:.25rem;">Predicted denial categories across denied activities.</div>
+              <div id="overview-reason-donut-chart" class="plotly-container" style="height:230px;overflow:hidden;"></div>
             </div>
 
           </div><!-- /overview-top-row -->
 
           <!-- ── Row 2: KPI strip ── -->
-          <div class="grid-4" style="margin-bottom:1.25rem;">
+          <div class="grid-4" style="margin-bottom:.75rem;">
             <div id="kpi-claim-score" class="kpi-card">
               <div class="kpi-label">At-Risk Amount</div>
               <div class="kpi-value neutral">—</div>
@@ -1259,10 +1438,12 @@
           </div><!-- /kpi strip -->
 
           <!-- ── Row 3: Action banner ── -->
-          <div id="action-banner" class="action-banner low" style="margin-bottom:1.25rem;margin-top:0;"><strong>—</strong></div>
+          <div id="action-banner" class="action-banner low" style="margin-bottom:.75rem;margin-top:0;"><strong>—</strong></div>
+
+
 
           <!-- ── Row 4: Activity-level predictions table ── -->
-          <div class="chart-card" style="margin-bottom:1.25rem;padding-bottom:1rem;">
+          <div class="chart-card" style="margin-bottom:.75rem;padding-bottom:.75rem;">
             <div class="chart-title">Activity-Level Denial Predictions</div>
             <div class="chart-caption">
               Each row below is one service or activity on this claim. Rows highlighted in red are those the model believes are most likely to be denied. The last column shows the key factors that influenced that prediction.
@@ -1614,6 +1795,98 @@
 
       </div><!-- /tab-knowledgebase -->
 
+      <!-- ============================================================
+           TAB — SETTINGS
+           Analyst pipeline toggles: Thynk + RAG.
+           Persisted to localStorage. Read by chat.js via AnalystSettings.
+           ============================================================ -->
+      <div id="tab-settings" class="tab-panel">
+        <div class="settings-wrap">
+
+          <div class="settings-header">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Settings</span>
+          </div>
+
+          <!-- AI Analyst section -->
+          <div class="settings-section">
+            <div class="settings-section-title">AI Analyst — Chat Pipeline</div>
+            <div class="settings-section-desc">
+              These toggles control what external data sources the AI Analyst uses when
+              processing a claim. Changes take effect on the next claim submission.
+              Active sessions are not affected.
+            </div>
+
+            <!-- Toggle: Thynk -->
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-label">
+                  <img src="assets/thynk.png" alt="" style="height:14px;width:auto;vertical-align:middle;margin-right:.35rem;opacity:.8;">
+                  Thynk Rule Engine
+                </div>
+                <div class="settings-row-desc">
+                  Calls the live Thynk rule engine API for every claim session.
+                  When ON, fires real-time rule validation (CRITICAL / SEVERE / WARNING) and
+                  injects rule IDs, violation messages, and fired-rule context into the AI summary.
+                  <br>
+                  <strong>OFF:</strong> No Thynk API call — session creation is 5–15s faster.
+                  AI response relies on model evidence (SHAP) and knowledge base only.
+                  Thynk Findings tab will have no data.
+                </div>
+              </div>
+              <label class="settings-toggle" title="Toggle Thynk rule engine">
+                <input type="checkbox" id="setting-thynk" checked>
+                <span class="settings-toggle-track">
+                  <span class="settings-toggle-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Toggle: RAG -->
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-label">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                       style="vertical-align:middle;margin-right:.35rem;opacity:.8;">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                  </svg>
+                  Knowledge Base (RAG)
+                </div>
+                <div class="settings-row-desc">
+                  Retrieves relevant regulatory and payer rules from the vector knowledge base
+                  for every session and every follow-up message.
+                  When ON, the AI can cite specific rule IDs, guidelines, and exact fix instructions.
+                  <br>
+                  <strong>OFF:</strong> No ChromaDB retrieval — session creation and chat responses
+                  are ~1–3s faster. AI relies on SHAP evidence and Thynk findings only.
+                  Rule citations and detailed fix instructions will not appear.
+                  The deep agent analysis (background pipeline) always uses its own retrieval
+                  regardless of this toggle.
+                </div>
+              </div>
+              <label class="settings-toggle" title="Toggle RAG knowledge base">
+                <input type="checkbox" id="setting-rag" checked>
+                <span class="settings-toggle-track">
+                  <span class="settings-toggle-thumb"></span>
+                </span>
+              </label>
+            </div>
+
+          </div><!-- /settings-section -->
+
+          <!-- Status bar -->
+          <div class="settings-status" id="settings-status-bar">
+            <span id="settings-status-text">Both sources active — full analysis mode.</span>
+          </div>
+
+        </div><!-- /settings-wrap -->
+      </div><!-- /tab-settings -->
+
     </div><!-- /content-area -->
   </main>
 </div><!-- /app-shell -->
@@ -1654,13 +1927,13 @@
 <script src="js/region-selector.js?v=1"></script>
 <script src="js/api.js?v=9"></script>
 <script src="js/shap.js?v=9"></script>
-<script src="js/charts.js?v=11"></script>
+<script src="js/charts.js?v=15"></script>
 <script src="js/icd.js?v=7"></script>
-<script src="js/interactions.js?v=12"></script>
+<script src="js/interactions.js?v=13"></script>
 <script src="js/knowledgebase.js?v=3"></script>
 <script src="js/thynk.js?v=2"></script>
 <script src="js/chat.js?v=14"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/app.js?v=18"></script>
 
 <script>
   /* ── Dark / Light theme toggle ────────────────────────────────── */
@@ -1705,8 +1978,6 @@
       document.querySelector(`.tab-btn[data-tab="${target}"]`)?.click();
     });
   });
-
-  /* Keep top-nav active in sync when legacy tab strip changes (e.g. from app.js) */
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
@@ -1715,6 +1986,57 @@
       });
     });
   });
+
+  /* ── AnalystSettings ─────────────────────────────────────────── */
+  /* Exposes window.AnalystSettings.useThynk() and .useRag()        */
+  /* Read by api.js before every createSession + chat call.         */
+  window.AnalystSettings = (() => {
+    const K_THYNK = 'analyst-use-thynk';
+    const K_RAG   = 'analyst-use-rag';
+
+    function useThynk() { return localStorage.getItem(K_THYNK) !== 'false'; }
+    function useRag()   { return localStorage.getItem(K_RAG)   !== 'false'; }
+
+    function _updateStatus() {
+      const bar  = document.getElementById('settings-status-bar');
+      const text = document.getElementById('settings-status-text');
+      if (!bar || !text) return;
+      const t = useThynk(), r = useRag();
+      if (t && r) {
+        bar.className = 'settings-status';
+        text.textContent = 'Both sources active — full analysis mode.';
+      } else if (!t && !r) {
+        bar.className = 'settings-status off';
+        text.textContent = 'Both sources disabled — model (SHAP) evidence only. Session creation is fastest.';
+      } else if (!t) {
+        bar.className = 'settings-status warn';
+        text.textContent = 'Thynk OFF — no rule-engine validation. AI relies on SHAP + knowledge base only.';
+      } else {
+        bar.className = 'settings-status warn';
+        text.textContent = 'RAG OFF — no knowledge-base rules. AI relies on SHAP + Thynk findings only.';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const thynkEl = document.getElementById('setting-thynk');
+      const ragEl   = document.getElementById('setting-rag');
+      if (!thynkEl || !ragEl) return;
+      // Restore saved state
+      thynkEl.checked = useThynk();
+      ragEl.checked   = useRag();
+      _updateStatus();
+      thynkEl.addEventListener('change', () => {
+        localStorage.setItem(K_THYNK, String(thynkEl.checked));
+        _updateStatus();
+      });
+      ragEl.addEventListener('change', () => {
+        localStorage.setItem(K_RAG, String(ragEl.checked));
+        _updateStatus();
+      });
+    });
+
+    return { useThynk, useRag };
+  })();
 
   /* ── Health badge sync to top-nav ────────────────────────────── */
   const topBadge = document.getElementById('top-health-badge');

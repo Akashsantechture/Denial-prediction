@@ -51,6 +51,14 @@ const Interactions = (() => {
   }
 
   /** Human-readable feature name — reuses SHAP.DISPLAY_NAMES if loaded */
+  // Theme colours for Plotly (it cannot resolve CSS var() strings itself).
+  function _v(name, fallback) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+  function _isLightTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light';
+  }
+
   function _label(feature) {
     return (typeof SHAP !== 'undefined' && SHAP.DISPLAY_NAMES?.[feature])
       ? SHAP.DISPLAY_NAMES[feature]
@@ -302,10 +310,11 @@ const Interactions = (() => {
       z,
       x: labels,
       y: labels,
+      // Diverging: blue (protective) <- neutral grey midpoint -> red (amplifies denial)
       colorscale: [
-        [0,   '#4C7EE0'],
-        [0.5, '#1C2233'],
-        [1,   '#E05252'],
+        [0,   _v('--viz-primary', '#2B63A6')],
+        [0.5, _isLightTheme() ? '#EEF1F5' : '#222A3C'],
+        [1,   _v('--viz-critical', '#B93A32')],
       ],
       zmin: -absMax,
       zmax:  absMax,
@@ -323,9 +332,9 @@ const Interactions = (() => {
       texttemplate: '%{text}',
       textfont:   { size: 11, color: 'white' },
     }], {
-      paper_bgcolor: 'var(--color-surface, #1e293b)',
-      plot_bgcolor:  'var(--color-surface, #1e293b)',
-      font:          { family: 'Inter, sans-serif', color: 'var(--color-text-primary, #e2e8f0)', size: 11 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor:  'rgba(0,0,0,0)',
+      font:          { family: 'Inter, sans-serif', color: _v('--color-text-primary', '#16202E'), size: 11 },
       height:        330,
       margin:        { l: 130, r: 80, t: 20, b: 100, pad: 4 },
       xaxis:         { tickangle: -35, automargin: true },
@@ -395,9 +404,9 @@ const Interactions = (() => {
     if (!el) return;
 
     const colors = triples.map(t =>
-      t.direction === 'amplifying'  ? 'rgba(224,82,82,.75)'
-      : t.direction === 'conflicting' ? 'rgba(61,158,110,.75)'
-      : 'rgba(212,135,74,.75)'
+      t.direction === 'amplifying'  ? _v('--viz-critical', '#B93A32')
+      : t.direction === 'conflicting' ? _v('--viz-good', '#2F7D5B')
+      : _v('--viz-serious', '#B5651D')
     );
 
     Plotly.react(el, [{
@@ -405,18 +414,18 @@ const Interactions = (() => {
       orientation: 'h',
       x:           triples.map(t => t.combined),
       y:           triples.map(t => t.label),
-      marker:      { color: colors, opacity: 0.85 },
+      marker:      { color: colors },
       hovertemplate: '<b>%{y}</b><br>Combined SHAP: %{x:.3f}<extra></extra>',
     }], {
-      paper_bgcolor: 'var(--color-surface, #1e293b)',
-      plot_bgcolor:  'var(--color-chart-bg, #162032)',
-      font:          { family: 'Inter, sans-serif', color: 'var(--color-text-primary, #e2e8f0)', size: 11 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor:  _v('--color-chart-bg', '#F9FAFB'),
+      font:          { family: 'Inter, sans-serif', color: _v('--color-text-primary', '#16202E'), size: 11 },
       height:        Math.max(280, triples.length * 46 + 80),
       margin:        { l: 20, r: 60, t: 20, b: 50, pad: 4 },
       xaxis: {
         title:      { text: 'Combined SHAP (log-odds)', font: { size: 11 } },
-        gridcolor:  'rgba(148,163,184,0.1)',
-        zerolinecolor: '#475569',
+        gridcolor:  _v('--color-border', '#C4CCDA'),
+        zerolinecolor: _v('--viz-axis', '#98A2B3'),
         zerolinewidth: 1.5,
       },
       yaxis:         { automargin: true, tickfont: { size: 11 } },

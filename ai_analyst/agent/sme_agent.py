@@ -1,13 +1,31 @@
+import traceback
 
 from .agent_schemas import SMEAgentResult
+
+_JSON_REMINDER = (
+    "\n\nIMPORTANT: Return ONLY a valid JSON object that matches the "
+    "SMEAgentResult schema. No markdown, no code fences, no prose — "
+    "pure JSON only. If you have nothing to report, return "
+    '{"overall_summary":"No actionable findings.","confirmed_violations":[],'
+    '"uncovered_conditions":[],"corrective_actions":[],"missing_information":[],'
+    '"approval_status":"NO_NEW_CONDITION_REQUIRED"}.'
+)
+
+_FALLBACK = SMEAgentResult(
+    overall_summary="SME analysis could not be completed due to a parsing error.",
+    confirmed_violations=[],
+    uncovered_conditions=[],
+    corrective_actions=[],
+    missing_information=[],
+    approval_status="NO_NEW_CONDITION_REQUIRED",
+)
 
 
 class SMEAgent:
 
     def __init__(self, llm):
-        self.agent = llm.with_structured_output(
-            SMEAgentResult
-        )
+        self._llm = llm
+        self.agent = llm.with_structured_output(SMEAgentResult, include_raw=True)
 
     def run(
         self,
@@ -18,7 +36,6 @@ class SMEAgent:
         gap_report,
         rules=None,
     ):
-
         prompt = f"""
 You are the MAIN SME INTELLIGENCE AGENT for
 a UAE healthcare Revenue Cycle Management system.
@@ -126,5 +143,32 @@ All proposed conditions require human SME approval.
 
 Return structured output.
 """
+        return self._invoke_with_retry(prompt)
 
-        return self.agent.invoke(prompt)
+    def _invoke_with_retry(self, prompt: str) -> SMEAgentResult:
+        """Invoke with one retry on empty / parse failure, then safe fallback."""
+        for attempt in (1, 2):
+            try:
+                raw_result = self.agent.invoke(
+                    prompt if attempt == 1 else prompt + _JSON_REMINDER
+                )
+                parsed = raw_result.get("parsed")
+                if parsed is not None:
+                    return parsed
+
+                raw_text = ""
+                raw_msg  = raw_result.get("raw")
+                if raw_msg is not None:
+                    raw_text = getattr(raw_msg, "content", "") or ""
+                print(
+                    f"[SMEAgent] attempt {attempt}: parsed=None, "
+                    f"raw={repr(raw_text[:200])}"
+                )
+                if attempt == 1:
+                    continue
+            except Exception as exc:
+                print(f"[SMEAgent] attempt {attempt} exception: {exc}")
+                if attempt == 1:
+                    continue
+        print("[SMEAgent] Both attempts failed — returning safe fallback.")
+        return _FALLBACK

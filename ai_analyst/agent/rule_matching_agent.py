@@ -1,16 +1,28 @@
+import traceback
 
 from .agent_schemas import RuleMatchingResult
+
+_JSON_REMINDER = (
+    "\n\nIMPORTANT: Return ONLY a valid JSON object that matches the "
+    "RuleMatchingResult schema. No markdown, no code fences, no prose — "
+    "pure JSON only. If no rules were matched, return "
+    '{"status":"completed","findings":[],"uncovered_risks":[]}.'
+)
+
+_FALLBACK = RuleMatchingResult(
+    status="completed",
+    findings=[],
+    uncovered_risks=[],
+)
 
 
 class RuleMatchingAgent:
 
     def __init__(self, llm):
-        self.agent = llm.with_structured_output(
-            RuleMatchingResult
-        )
+        self._llm = llm
+        self.agent = llm.with_structured_output(RuleMatchingResult, include_raw=True)
 
     def run(self, claim_context, predictions, shap, rules):
-
         prompt = f"""
 You are a UAE healthcare Thynk Rule Matching Agent.
 
@@ -77,5 +89,32 @@ INSTRUCTIONS:
 
 Return the structured result.
 """
+        return self._invoke_with_retry(prompt)
 
-        return self.agent.invoke(prompt)
+    def _invoke_with_retry(self, prompt: str) -> RuleMatchingResult:
+        """Invoke with one retry on empty / parse failure, then safe fallback."""
+        for attempt in (1, 2):
+            try:
+                raw_result = self.agent.invoke(
+                    prompt if attempt == 1 else prompt + _JSON_REMINDER
+                )
+                parsed = raw_result.get("parsed")
+                if parsed is not None:
+                    return parsed
+
+                raw_text = ""
+                raw_msg  = raw_result.get("raw")
+                if raw_msg is not None:
+                    raw_text = getattr(raw_msg, "content", "") or ""
+                print(
+                    f"[RuleMatching] attempt {attempt}: parsed=None, "
+                    f"raw={repr(raw_text[:200])}"
+                )
+                if attempt == 1:
+                    continue
+            except Exception as exc:
+                print(f"[RuleMatching] attempt {attempt} exception: {exc}")
+                if attempt == 1:
+                    continue
+        print("[RuleMatching] Both attempts failed — returning safe fallback.")
+        return _FALLBACK

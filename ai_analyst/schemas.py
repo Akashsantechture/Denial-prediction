@@ -10,8 +10,9 @@ class AnalystSessionRequest(BaseModel):
     The prediction service's complete claim intelligence
     is accepted without restructuring.
     """
-
     claim_intelligence: Dict[str, Any]
+    use_thynk: bool = True   # When False, skips the Thynk rule-engine API call
+    use_rag:   bool = True   # When False, skips RAG retrieval for the initial summary
 
 
 class AnalystSessionResponse(BaseModel):

@@ -304,10 +304,16 @@ const AnalystAPI = (() => {
 
   async function createSession(claimIntelligence) {
     try {
+      const useThynk = window.AnalystSettings ? window.AnalystSettings.useThynk() : true;
+      const useRag   = window.AnalystSettings ? window.AnalystSettings.useRag()   : true;
       const response = await _fetchTimeout(SESSION_URL, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ claim_intelligence: claimIntelligence }),
+        body:    JSON.stringify({
+          claim_intelligence: claimIntelligence,
+          use_thynk: useThynk,
+          use_rag:   useRag,
+        }),
       });
       if (response.status === 200) {
         const data = await response.json();
@@ -329,10 +335,12 @@ const AnalystAPI = (() => {
 
   async function chat(sessionId, message, useRag = true) {
     try {
+      // Respect the settings toggle — override caller's default if user turned RAG off
+      const ragEnabled = (window.AnalystSettings ? window.AnalystSettings.useRag() : true) && useRag;
       const response = await _fetchTimeout(CHAT_URL, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ session_id: sessionId, message, use_rag: useRag }),
+        body:    JSON.stringify({ session_id: sessionId, message, use_rag: ragEnabled }),
       });
       if (response.status === 200) {
         const data = await response.json();

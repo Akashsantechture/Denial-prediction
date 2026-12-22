@@ -30,6 +30,8 @@ class AnalystService:
         claim_intelligence: Dict[str, Any],
         region: str = "uae",
         auto_summarize: bool = True,
+        use_thynk: bool = True,
+        use_rag: bool = True,
     ) -> tuple[str, str | None]:
         """
         Create a new analyst session with optional auto-summary.
@@ -85,10 +87,15 @@ class AnalystService:
 
         # Fire both in parallel — whichever finishes first doesn't block the other
         with ThreadPoolExecutor(max_workers=2) as executor:
-            future_thynk = executor.submit(_fetch_thynk)
-            future_rag   = executor.submit(_fetch_rag)
-            thynk_data   = future_thynk.result()
-            rag_results  = future_rag.result()
+            future_thynk = executor.submit(_fetch_thynk) if use_thynk else None
+            future_rag   = executor.submit(_fetch_rag)   if use_rag   else None
+            thynk_data   = future_thynk.result() if future_thynk else None
+            rag_results  = future_rag.result()   if future_rag   else None
+
+        if not use_thynk:
+            print(f"[ThynkClient] Skipped — use_thynk=False for session")
+        if not use_rag:
+            print(f"[RAG] Skipped — use_rag=False for session")
 
         claim_intelligence = dict(claim_intelligence)
         if thynk_data:
@@ -114,9 +121,12 @@ class AnalystService:
 
         # ── Fire agent pipeline in background (Option B) ──────
         # Runs asynchronously — never blocks session creation or summary.
-        # Results stored under claim_intelligence["agent_analysis"].
-        if self.retriever is not None:
+        # Skipped when use_rag=False: agents are rule-driven and have no
+        # value without knowledge-base retrieval.
+        if self.retriever is not None and use_rag:
             self._run_agent_pipeline_async(session_id, claim_intelligence, region)
+        elif not use_rag:
+            print(f"[AgentPipeline] Skipped — use_rag=False for session {session_id}")
 
         # --------------------------------------------------------
         # Generate initial summary if requested
@@ -274,7 +284,7 @@ class AnalystService:
         self,
         session_id: str,
         user_message: str,
-        use_rag: bool = True,   # kept for API compat, always True internally
+        use_rag: bool = True,   # False skips RAG retrieval for this turn
         region: str = "uae",
     ) -> tuple[str, bool]:
 
@@ -284,17 +294,14 @@ class AnalystService:
 
         claim_intelligence = self.session_manager.get_claim_intelligence(session_id)
 
-        # -- Always retrieve relevant rules from knowledge base --
+        # -- Retrieve relevant rules from knowledge base (respects use_rag flag) --
         retrieved_rules: Optional[str] = None
         rag_used = False
 
-        if self.retriever is not None:
+        if self.retriever is not None and use_rag:
             try:
                 from .rag.retriever import Retriever
                 region_retriever = Retriever(region=region)
-                # Question + claim context + SHAP drivers lead; Thynk fired
-                # rules join by exact ID in at most two slots. top_k=6 leaves
-                # room for claim-driven rules after Thynk and code matches.
                 retrieved_rules = region_retriever.retrieve_for_claim(
                     claim_intelligence or {},
                     user_message=user_message,

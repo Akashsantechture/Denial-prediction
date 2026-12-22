@@ -763,16 +763,20 @@ ${drivers}`;
         // Thynk data is now ready — update the tab if it's already open
         if (typeof ThynkTab !== 'undefined') ThynkTab.renderFromChat();
       }
-      // Poll for agent pipeline results (async backend, completes ~20s)
-      _pollAgentAnalysis(sr.session_id);
+      // Poll for agent pipeline results only when RAG is enabled.
+      // When RAG is off the pipeline is skipped server-side — no point polling.
+      const ragEnabled = window.AnalystSettings ? window.AnalystSettings.useRag() : true;
+      if (ragEnabled) {
+        _pollAgentAnalysis(sr.session_id);
 
-      // Show a subtle "deeper analysis running" indicator
-      const agentPending = document.createElement('div');
-      agentPending.id    = 'agent-pending-indicator';
-      agentPending.className = 'chat-message-system';
-      agentPending.innerHTML = `${Icon('clock', { size: 12 })} Running deep rule analysis in background…`;
-      _msgs()?.appendChild(agentPending);
-      _msgs().scrollTop = _msgs().scrollHeight;
+        // Show a subtle "deeper analysis running" indicator
+        const agentPending = document.createElement('div');
+        agentPending.id    = 'agent-pending-indicator';
+        agentPending.className = 'chat-message-system';
+        agentPending.innerHTML = `${Icon('clock', { size: 12 })} Running deep rule analysis in background…`;
+        _msgs()?.appendChild(agentPending);
+        _msgs().scrollTop = _msgs().scrollHeight;
+      }
 
       if (sr.initial_summary) {
         // Replace the placeholder greeting with the AI-generated summary

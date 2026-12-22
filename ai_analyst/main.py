@@ -395,6 +395,7 @@ def create_analyst_session(
         print("CREATE ANALYST SESSION")
         print("=" * 80)
         print(f"Region: {region.upper()}")
+        print(f"use_thynk: {request.use_thynk} | use_rag: {request.use_rag}")
         print("Received claim intelligence:")
         print(request.claim_intelligence)
         print("=" * 80)
@@ -403,6 +404,8 @@ def create_analyst_session(
             claim_intelligence=request.claim_intelligence,
             region=region,
             auto_summarize=True,
+            use_thynk=request.use_thynk,
+            use_rag=request.use_rag,
         )
 
         # Extract thynk_validation from stored claim intelligence to return to frontend

@@ -39,6 +39,27 @@
   /* --- Chart background --- */
   --color-chart-bg:     #121827;
 
+  /* --- Chart palette (clinical). Read by js/charts.js at render time. ---
+     Status = risk only (high / medium / low), never reused for categories.
+     Categorical slots validated for colour-blind separation (dataviz
+     validator, dark surface #161B27): assign in this fixed order. */
+  --viz-critical:  #D9665B;
+  --viz-serious:   #D08A3C;
+  --viz-good:      #3FA57A;
+  --viz-primary:   #5A8FD6;   /* model / magnitude encodings */
+  --viz-seq-1:     #3A639C;   /* one-hue ramp, weak -> strong */
+  --viz-seq-2:     #3F6FAE;
+  --viz-seq-3:     #5A8FD6;
+  --viz-seq-4:     #8DB4E8;
+  --viz-neutral:   #7D8AA0;   /* totals, "Other", midpoints */
+  --viz-axis:      #475569;   /* zero lines */
+  --viz-track:     #1F2637;   /* gauge ring */
+  --viz-cat-1:     #5A8FD6;
+  --viz-cat-2:     #D08A2E;
+  --viz-cat-3:     #1FA89F;
+  --viz-cat-4:     #8C80E0;
+  --viz-cat-5:     #D8687E;
+
   /* --- Sidebar --- */
   --sidebar-width: 320px;
 
@@ -157,6 +178,25 @@ hr {
   --color-accent-dark:  #1D4ED8;
 
   --color-chart-bg:     #F9FAFB;
+
+  /* Chart palette (clinical), light steps. Categorical slots validated
+     on #FFFFFF; same fixed order as dark. */
+  --viz-critical:  #B93A32;
+  --viz-serious:   #B5651D;
+  --viz-good:      #2F7D5B;
+  --viz-primary:   #2B63A6;
+  --viz-seq-1:     #7FA6D6;
+  --viz-seq-2:     #5384C2;
+  --viz-seq-3:     #2B63A6;
+  --viz-seq-4:     #1D4E89;
+  --viz-neutral:   #98A2B3;
+  --viz-axis:      #98A2B3;
+  --viz-track:     #EEF1F5;
+  --viz-cat-1:     #2B63A6;
+  --viz-cat-2:     #C07A1A;
+  --viz-cat-3:     #00918C;
+  --viz-cat-4:     #5B52B5;
+  --viz-cat-5:     #C2506A;
 
   --shadow-sm: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.05);

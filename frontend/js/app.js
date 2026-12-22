@@ -151,6 +151,9 @@
     if (trendSub) { trendSub.textContent = '▲3.2% over 14d'; trendSub.className = 'live-kpi-sub up'; }
     const trendEl = document.getElementById('lkpi-trend-chart');
     if (trendEl && window.Plotly) {
+      // Trend line in the clinical primary (a trend, not a risk status).
+      const _trendColor = getComputedStyle(document.documentElement)
+        .getPropertyValue('--viz-primary').trim() || '#2B63A6';
       const vals  = [58.1, 59.3, 60.0, 59.7, 61.2, 60.8, 62.1, 61.5, 63.0, 62.4, 61.9, 62.8, 63.5, 61.3];
       const dates = ['2026-11-26','2026-11-27','2026-11-28','2026-11-29','2026-11-30',
                      '2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05',
@@ -158,8 +161,8 @@
       Plotly.react(trendEl, [{
         type: 'scatter', mode: 'lines',
         x: dates, y: vals,
-        line: { color: '#E05252', width: 2 },
-        fill: 'tozeroy', fillcolor: 'rgba(224,82,82,.12)',
+        line: { color: _trendColor, width: 2 },
+        fill: 'tozeroy', fillcolor: _trendColor + '1F',
       }], {
         margin: { l: 0, r: 0, t: 0, b: 0 },
         paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
@@ -169,7 +172,7 @@
     }
 
     // Card 4 — Model Metrics: live from prediction API, fallback to known values
-    const uaeFallback = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.7887, precision: 0.6866 };
+    const uaeFallback = { roc_auc: 0.8753, pr_auc: 0.8143, accuracy: 0.8087, precision: 0.7866 };
     const ksaFallback = { roc_auc: 0.5740, pr_auc: 0.3803, accuracy: 0.6101, precision: 0.3834 };
     const fallback    = region === 'ksa' ? ksaFallback : uaeFallback;
 
@@ -187,7 +190,7 @@
     set('lm-pr',      fmt(m.pr_auc));
     set('lm-acc',     fmt(m.accuracy));
     set('lm-prec',    fmt(m.precision));
-    set('lm-trained', '1/11/2026');
+    set('lm-trained', '14/12/2026');
     set('lm-retrain', 'Next 3 months');
   }
 
@@ -474,6 +477,13 @@
     }
 
     _renderActivityTable(preds, lineItems);
+
+    // ── Overview analytical charts ──────────────────────────────────
+    // Chart 1: Activity risk bar
+    Charts.activityRiskBar('overview-activity-risk-chart', preds, lineItems);
+
+    // Chart 2: Denial reason donut
+    Charts.denialReasonDonut('overview-reason-donut-chart', preds);
   }
 
   function _renderActivityTable(predictions, activities) {
@@ -907,6 +917,9 @@
 
       renderOverview(rawPayload, result);
       const contributions = renderSHAPTab(rawPayload, result);
+
+      // Chart 3: Claim-level SHAP top drivers (needs contributions from renderSHAPTab)
+      Charts.claimShapBar('overview-shap-bar-chart', contributions);
 
       document.querySelector('.tab-btn[data-tab="overview"]')?.click();
       document.querySelectorAll('.top-nav-tab').forEach(b => {
